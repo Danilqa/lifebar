@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="media/logo.png" alt="hpbar" width="360">
+  <img src="media/logo.png" alt="hpbar" width="480">
 </p>
 
 See your machine's CPU, memory and disk, and how much of your Claude plan is used, from the terminal.
