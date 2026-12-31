@@ -27,6 +27,13 @@ test('old numbers are shown with their age', () => {
   );
 });
 
+test('numbers from the future, saved before the clock was set back, do not pass for new', () => {
+  assert.equal(
+    format(makeUsage({ fetchedAtMs: NOW_MS + MINUTE_MS })),
+    'Claude: weekly 86% used, 5-hour 77% used (age unknown)',
+  );
+});
+
 test('a window that is missing or has reset is left out', () => {
   const hasReset = { usedPercent: 77, resetsAtMs: NOW_MS };
   assert.equal(format(makeUsage({ weekly: null })), 'Claude: 5-hour 77% used');

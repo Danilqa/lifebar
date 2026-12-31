@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { startProcessGroup } from '../utils/process-group';
+import { checkIsOld } from './freshness';
 import { readSavedUsage } from './storage';
 import type { Usage } from './types';
 
@@ -36,8 +37,9 @@ export async function refreshUsage({
     for (;;) {
       const isLastLook = end.aborted;
       const usage = await readSavedUsage(stateFile);
-      if (usage !== null && usage.fetchedAtMs !== saved?.fetchedAtMs) return usage;
-      if (isLastLook) return saved;
+      const hasChanged = usage !== null && usage.fetchedAtMs !== saved?.fetchedAtMs;
+      if (hasChanged && !checkIsOld(usage, Date.now())) return usage;
+      if (isLastLook) return usage ?? saved;
       await sleep(POLL_MS, undefined, { signal: end }).catch(() => null);
     }
   } finally {
