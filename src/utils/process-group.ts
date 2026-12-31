@@ -11,18 +11,17 @@ export interface ProcessGroup {
 
 export function startProcessGroup(command: string, args: string[], cwd: string): ProcessGroup {
   const child = spawn(command, args, { cwd, stdio: 'ignore', detached: true });
-  let hasEnded = false;
-  const markEnded = () => {
-    hasEnded = true;
-  };
-  const ended = once(child, 'exit').then(markEnded, markEnded);
+  const ended = once(child, 'exit').then(
+    () => undefined,
+    () => undefined,
+  );
 
   const signalGroup = (signal: NodeJS.Signals) => {
-    if (hasEnded || child.pid === undefined) return;
+    if (child.pid === undefined) return;
     try {
       process.kill(-child.pid, signal);
     } catch {
-      child.kill(signal);
+      // Nobody is left in the group.
     }
   };
 
