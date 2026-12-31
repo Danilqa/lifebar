@@ -4,17 +4,15 @@ const INTERRUPTS = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
 
 export async function runInterruptibly<T>(run: (signal: AbortSignal) => Promise<T>): Promise<T> {
   const controller = new AbortController();
-  const received: NodeJS.Signals[] = [];
   const interrupt = (signal: NodeJS.Signals) => {
-    received.push(signal);
+    process.exitCode = 128 + os.constants.signals[signal];
     controller.abort();
   };
   for (const signal of INTERRUPTS) process.on(signal, interrupt);
   try {
     return await run(controller.signal);
   } finally {
-    const [first] = received;
-    if (first !== undefined) process.exit(128 + os.constants.signals[first]);
+    if (controller.signal.aborted) process.exit();
     for (const signal of INTERRUPTS) process.off(signal, interrupt);
   }
 }
