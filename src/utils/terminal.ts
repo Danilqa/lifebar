@@ -4,7 +4,7 @@ export function printLine(line: string): void {
 
 export async function showWhile<T>(text: string, run: () => Promise<T>): Promise<T> {
   const { stdout } = process;
-  if (!stdout.isTTY) return run();
+  if (!stdout.isTTY || stdout.columns < text.length) return run();
   stdout.write(text);
   try {
     return await run();
