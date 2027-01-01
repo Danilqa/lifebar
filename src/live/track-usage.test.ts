@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { makeUsage, NOW_MS } from '../usage/mocks';
 import type { RefreshOptions, Usage, UsageSource } from '../usage/types';
 import { MINUTE_MS } from '../utils/date-time';
-import { getWaitMs, trackUsage } from './track-usage';
+import { trackUsage } from './track-usage';
 import type { UsageState } from './types';
 
 interface Run {
@@ -64,10 +64,6 @@ test('the numbers are refreshed every 2 minutes, with a limit of 60 seconds', as
 });
 
 test('after failures the next refresh waits longer, up to 10 minutes', async () => {
-  assert.deepEqual(
-    [0, 1, 2, 3, 50].map(getWaitMs),
-    [2, 4, 8, 10, 10].map(n => n * MINUTE_MS),
-  );
   const { refreshes, reports } = await run({ forMs: 34 * MINUTE_MS });
   assert.deepEqual(inMinutes(refreshes), [0, 4, 12, 22, 32]);
   assert.deepEqual(reports[0], { tool: 'Claude', usage: null, isChecking: true });

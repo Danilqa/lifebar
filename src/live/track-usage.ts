@@ -16,10 +16,6 @@ interface TrackUsageOptions {
   report: (state: UsageState) => void;
 }
 
-export function getWaitMs(failures: number): number {
-  return Math.min(LONGEST_WAIT_MS, REFRESH_EVERY_MS * 2 ** failures);
-}
-
 export async function trackUsage({ source, clock, signal, report }: TrackUsageOptions) {
   let usage: Usage | null = null;
   let failures = 0;
@@ -32,7 +28,8 @@ export async function trackUsage({ source, clock, signal, report }: TrackUsageOp
     usage = (await source.readSaved()) ?? usage;
     tell();
     const sinceTriedMs = clock.now() - triedAtMs;
-    const isWaiting = sinceTriedMs >= 0 && sinceTriedMs < getWaitMs(failures);
+    const waitMs = Math.min(LONGEST_WAIT_MS, REFRESH_EVERY_MS * 2 ** failures);
+    const isWaiting = sinceTriedMs >= 0 && sinceTriedMs < waitMs;
     if (!isWaiting && checkIsOld(usage, clock.now(), REFRESH_EVERY_MS)) {
       const options: RefreshOptions = { saved: usage, signal, giveUpMs: GIVE_UP_MS };
       const fresh = await source.refresh(options).catch(() => null);
