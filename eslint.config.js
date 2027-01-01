@@ -12,6 +12,8 @@ const LAYERS = [
   ['config.ts'],
   ['usage/'],
   ['machine/', 'claude/', 'codex/'],
+  ['installed.ts', 'mocks.ts'],
+  ['once.ts', 'live/'],
   ['cli.ts'],
 ];
 
@@ -105,7 +107,7 @@ const NO_NETWORK = {
 
 const ONLY_TESTS_IMPORT_MOCKS = {
   regex: '(^|/)mocks(/|$)',
-  message: 'Only *.test.ts files import mocks.',
+  message: 'Only *.test.ts files and other mocks import mocks.',
 };
 
 const MOST_LINES = 200;
@@ -206,6 +208,12 @@ export default defineConfig(
     ignores: ['**/*.test.ts'],
     rules: {
       'max-lines': ['error', { max: MOST_LINES, skipBlankLines: false, skipComments: false }],
+    },
+  },
+  {
+    files: [`${SOURCE_ROOT}/**/*.ts`],
+    ignores: ['**/*.test.ts', '**/mocks.ts'],
+    rules: {
       '@typescript-eslint/no-restricted-imports': [
         'error',
         { patterns: [ONLY_TESTS_IMPORT_MOCKS] },

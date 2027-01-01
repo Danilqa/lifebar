@@ -10,6 +10,7 @@ import { readLiveUsage } from './live-usage';
 import { LOGGED_OUT, makeAnswer, makeCodexScript, printMessage } from './mocks';
 
 const QUICK_MS = 5000;
+const LONG_MS = 30_000;
 const NUMBERS = [
   [5 * HOUR_MS, 41],
   [7 * DAY_MS, 12],
@@ -27,11 +28,11 @@ after(() => fs.rm(folder, { recursive: true, force: true }));
 
 beforeEach(() => fs.rm(requests, { force: true }));
 
-async function read(script: string, giveUpMs?: number) {
+async function read(script: string, giveUpMs = LONG_MS) {
   const command = await writeFakeCommand(folder, 'codex', script);
   const { signal } = new AbortController();
   const startedAtMs = Date.now();
-  const windows = await readLiveUsage({ command, signal, ...(giveUpMs && { giveUpMs }) });
+  const windows = await readLiveUsage({ command, signal, giveUpMs });
   return {
     numbers: windows.map(({ lengthMs, usedPercent }) => [lengthMs, usedPercent]),
     tookMs: Date.now() - startedAtMs,
@@ -93,7 +94,7 @@ test('a codex that cannot start has no windows', async () => {
   const { signal } = new AbortController();
   const command = path.join(folder, 'broken');
   await fs.writeFile(command, '#!/missing/interpreter\n', { mode: 0o755 });
-  assert.deepEqual(await readLiveUsage({ command, signal }), []);
+  assert.deepEqual(await readLiveUsage({ command, signal, giveUpMs: LONG_MS }), []);
 });
 
 test('a codex that never answers and ignores SIGTERM is given up on and stopped', async () => {

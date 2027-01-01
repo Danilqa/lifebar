@@ -1,6 +1,6 @@
 # AGENTS.md
 
-`lifebar` is a terminal command for macOS and Linux that prints the machine's vitals and the usage of the Claude and Codex plans.
+`lifebar` is a terminal command for macOS and Linux that shows the machine's vitals and the usage of the Claude and Codex plans. In a terminal it stays open and updates; otherwise, and with `--once`, it prints once.
 
 ## Commands
 
@@ -21,8 +21,18 @@ Every kind of file has one home and one name. There is no catch-all folder for c
 bin/lifebar.js           The command: src/cli.ts through tsx in a checkout, dist/cli.js when installed.
 media/                   The pictures of the README.
 src/
-  cli.ts                 The entry: parses the arguments, prints the lines in their order.
+  cli.ts                 The entry: parses the arguments, opens the live view or prints once.
+  once.ts                Prints the lines in their order and ends.
+  installed.ts           Finds which of claude and codex are installed.
   config.ts              Where Claude Code keeps its state file and the ChatGPT app its codex.
+  mocks.ts               The sandbox the tests run the command in, with a terminal or without.
+  live/                  The view that stays open.
+    types.ts             What it shows at a moment.
+    view.ts              The loops: a frame, the vitals, the usage of each tool.
+    track-usage.ts       When a tool is looked at, refreshed and left alone after failures.
+    lines.ts             The text of the view, open and closed.
+    heartbeat.ts         The animation, a pure function of the beats so far.
+    stage.ts             Takes the terminal and gives it back, on every way out and on Ctrl-Z.
   machine/               The first line.
     types.ts             Its types.
     cpu.ts  memory.ts  disk.ts
@@ -30,24 +40,26 @@ src/
     vitals.ts            All the readings together.
     vitals-line.ts       The text of the line.
   usage/                 What the Claude and Codex lines share.
-    types.ts             A usage window.
+    types.ts             The usage of a tool and where it comes from.
     windows.ts           The name of a window and when it has reset.
-    usage-line.ts        The text of a line.
-  claude/                The second line, when claude is installed.
-    types.ts             Its types.
-    schemas.ts           The parse functions of Claude Code's state file.
-    storage.ts           Reads the saved usage.
-    freshness.ts         When the saved usage is too old or a window has reset.
-    refresh.ts           Has Claude Code update its state file.
-    usage-line.ts        The text of the line, with the age of the numbers.
+    freshness.ts         When the numbers are too old.
+    usage-line.ts        The text of a line, with the age of old numbers.
     mocks.ts             make* builders of the tests.
+  claude/                The second line, when claude is installed.
+    schemas.ts           The parse functions of Claude Code's state file.
+    storage.ts           Reads the saved usage when the file has changed.
+    refresh.ts           Has Claude Code update its state file.
+    source.ts            Both as the source of the line.
+    mocks.ts             The state file of the tests.
   codex/                 The third line, when codex is installed.
     types.ts             Its types.
     schemas.ts           The parse functions of what codex app-server prints.
     live-usage.ts        Asks codex app-server for the usage.
+    source.ts            It as the source of the line.
     mocks.ts             The answers and the script of the fake codex.
   utils/                 Code that knows no business, a file per topic.
-    mocks.ts             The fake commands of the tests.
+    pty.py               Runs a command in a pseudo-terminal for the tests.
+    mocks.ts             The fake commands and the fake terminal of the tests.
 ```
 
 Every `.ts` file of `src`, tests aside, stays at 200 lines or fewer (`max-lines`).
@@ -64,21 +76,24 @@ Every `.ts` file of `src`, tests aside, stays at 200 lines or fewer (`max-lines`
 Bottom to top: a file imports its own folder and the levels before it, never another folder of its own level or a later one. Every import inside `src` is a relative path.
 
 ```
-utils/ → config.ts → usage/ → machine/, claude/, codex/ → cli.ts
+utils/ → config.ts → usage/ → machine/, claude/, codex/ → installed.ts, mocks.ts → once.ts, live/ → cli.ts
 ```
 
 - Claude Code's state file holds account details and its shape is undocumented. Only `schemas.ts` reads it, only the `cachedUsageUtilization` field, and nothing else of it is printed or kept. No code reads a login token, or any file of Codex.
 - A tool is installed when its command is an executable file on `PATH`, or, for codex on macOS, in the ChatGPT app. A settings folder alone does not count. The command that was found is the one that is started.
 - A usage window is named by its length, never by its place in the answer.
 - `os.freemem()` is used on Linux only. On macOS it counts only untouched pages, so cached files would look like used memory: `memory.ts` counts what Activity Monitor calls "Memory Used".
-- claude and codex run at the same time, after the CPU is measured, each through `runInProcessGroup`. It ends with the whole process group stopped and the temporary folder removed, on Ctrl-C too.
-- Mocks are imported only from `*.test.ts`.
+- claude and codex run at the same time, after the first CPU sample, each through `runInProcessGroup`. It ends with the whole process group stopped and the temporary folder removed, on Ctrl-C too.
+- Claude Code saves its usage a second or more after it starts, then reads its old sessions for up to half a minute: a refresh ends when the numbers land, not when claude exits. It saves nothing while the saved numbers are under a minute old.
+- The live view redraws only its own rows, each frame in one write. Between frames the cursor waits on the first of them, so a resize that reflows the rows cannot misplace it.
+- Everything that ends or stops the live view goes through `stage.ts`, which shows the cursor again and leaves raw mode.
+- Mocks are imported only from `*.test.ts` and other mocks.
 
 ## Code style
 
 - File names are kebab-case. Object types are interfaces. No enums, no inline type literals and no type assertions. ESLint enforces these.
 - A function that returns a boolean is named `check<…>`, type guards too. Its result goes into an `is…` or `has…` variable.
 - Absence is `null`.
-- Tests sit next to their code as `*.test.ts` and run on node:test through tsx. They never start the real `claude` or `codex`: `cli.test.ts` gives the command its own `PATH`, `HOME`, settings folders and `TMPDIR`, and hides `/Applications`.
+- Tests sit next to their code as `*.test.ts` and run on node:test through tsx. They never start the real `claude` or `codex`: the sandbox of `src/mocks.ts` gives the command its own `PATH`, `HOME`, settings folders and `TMPDIR`, and hides `/Applications`. Its pseudo-terminal needs `python3`, 3.9 or newer.
 - `pnpm knip` fails on a file nothing loads, an export nothing imports and a dependency nothing uses. An export used only in its own file loses its `export`.
 - A comment stays only when removing it is risky: without it, someone changing the code would likely break it in a way no type, lint rule or test catches, or would lose a fact the code cannot show. A kept comment is one `//` line stating that risk. Everything else is deleted: what the code does, JSDoc, history, TODOs and commented-out code. Lint fails every block comment. Before a change is done, list the comments it added and delete each one that fails this test.

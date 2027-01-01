@@ -9,13 +9,12 @@ import { parseAnswer, parseWindows } from './schemas';
 
 const INITIALIZE_ID = 1;
 const USAGE_ID = 2;
-const GIVE_UP_MS = 10_000;
 const EXIT_GRACE_MS = 1000;
 
 interface LiveUsageOptions {
   command: string;
   signal: AbortSignal;
-  giveUpMs?: number;
+  giveUpMs: number;
 }
 
 async function askForUsage(stdin: Writable, stdout: Readable, signal: AbortSignal) {
@@ -40,7 +39,7 @@ async function askForUsage(stdin: Writable, stdout: Readable, signal: AbortSigna
 export function readLiveUsage({
   command,
   signal,
-  giveUpMs = GIVE_UP_MS,
+  giveUpMs,
 }: LiveUsageOptions): Promise<UsageWindow[]> {
   const end = AbortSignal.any([signal, AbortSignal.timeout(giveUpMs)]);
   return runInProcessGroup(
