@@ -26,20 +26,19 @@ const makeState = (claudeAgeMs: number): LiveState => ({
   ],
 });
 
-test('the heartbeat and the hint stand under the numbers', () => {
+test('the heart and the hint stand under the numbers', () => {
   assert.deepEqual(getLiveLines(makeState(0), NOW_MS, 0, plain), [
     MACHINE,
     CLAUDE,
     'Codex: checking…',
     '',
-    '♥ /\\________/\\________/\\__',
-    'Press Enter to close',
+    '♥ Press Enter to close',
   ]);
 });
 
-test('the hint is dim', () => {
+test('the heart is red and the hint dim', () => {
   const lines = getLiveLines(makeState(0), NOW_MS, 0, (colour, text) => `<${colour}>${text}</>`);
-  assert.equal(lines.at(-1), '<dim>Press Enter to close</>');
+  assert.equal(lines.at(-1), '<red>♥</> <dim>Press Enter to close</>');
 });
 
 test('an age appears only over 5 minutes', () => {

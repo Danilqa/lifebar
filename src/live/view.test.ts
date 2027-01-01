@@ -9,9 +9,8 @@ import { MACHINE_LINE, makeSandbox } from '../mocks';
 import { MINUTE_MS } from '../utils/date-time';
 
 const CLAUDE_LINE = 'Claude: weekly 86% used, 5-hour 77% used';
-const HEARTBEAT = String.raw`[♥♡] [_/\\]{24}`;
-const HINT = 'Press Enter to close';
-const OPEN = new RegExp(`${HEARTBEAT}\n${HINT}$`);
+const HINT = '[♥♡] Press Enter to close';
+const OPEN = new RegExp(`${HINT}$`);
 const CLOSED_EMPTY = new RegExp(`^${MACHINE_LINE}\n$`);
 const TIMEOUT = { timeout: 60_000 };
 
@@ -46,10 +45,7 @@ test(
     await sandbox.saveState(makeState(Date.now()));
     const { terminal, waitFor, type, exit } = sandbox.startInTerminal();
     await waitFor(OPEN);
-    assert.match(
-      getScreen(terminal),
-      new RegExp(`^${MACHINE_LINE}\n${CLAUDE_LINE}\n\n${HEARTBEAT}\n${HINT}$`),
-    );
+    assert.match(getScreen(terminal), new RegExp(`^${MACHINE_LINE}\n${CLAUDE_LINE}\n\n${HINT}$`));
     assert.equal(terminal.checkIsCursorShown(), false);
     type('\r');
     assert.equal(await exit, 0);
@@ -175,7 +171,7 @@ test('other keys and pasted text do nothing, and Enter after them closes', TIMEO
   type('ls -a\u001B[A\u001BOq');
   type('\u001B[200~ls -q\r\u001B[201~');
   await sleep(1500);
-  assert.match(getScreen(terminal), new RegExp(`^${MACHINE_LINE}\n\n${HEARTBEAT}\n${HINT}$`));
+  assert.match(getScreen(terminal), new RegExp(`^${MACHINE_LINE}\n\n${HINT}$`));
   type('abc\r');
   assert.equal(await exit, 0);
   assert.match(getScreen(terminal), CLOSED_EMPTY);
@@ -196,16 +192,16 @@ test(
   TIMEOUT,
   async () => {
     const { terminal, waitFor, resize, type, exit } = sandbox.startInTerminal([], { columns: 20 });
-    await waitFor(/Press Enter to close$/);
+    await waitFor(/\n[♥♡] Press Enter to cl…$/);
     const getWidths = () => terminal.getLines().map(line => line.length);
-    assert.deepEqual(getWidths(), [20, 0, 20, 20]);
+    assert.deepEqual(getWidths(), [20, 0, 20]);
     assert.match(getScreen(terminal), /^CPU: .*…\n\n/);
     resize(60, 24);
     await waitFor(OPEN);
-    assert.match(getScreen(terminal), new RegExp(`^${MACHINE_LINE}\n\n${HEARTBEAT}\n${HINT}$`));
+    assert.match(getScreen(terminal), new RegExp(`^${MACHINE_LINE}\n\n${HINT}$`));
     resize(12, 24);
-    await waitFor(/\nPress Enter…$/);
-    assert.deepEqual(getWidths(), [12, 0, 12, 12]);
+    await waitFor(/\n[♥♡] Press Ent…$/);
+    assert.deepEqual(getWidths(), [12, 0, 12]);
     type('\r');
     assert.equal(await exit, 0);
     assert.deepEqual(getWidths(), [12, 0]);
@@ -269,7 +265,7 @@ test('a resize while the view is stopped is seen after fg', TIMEOUT, async () =>
   const { waitFor, type, resize } = await startInBash();
   resize(20, 24);
   type('fg\r');
-  await waitFor(/\nCPU: .{14}…\n\n.+\nPress Enter to close$/);
+  await waitFor(/\nCPU: .{14}…\n\n[♥♡] Press Enter to cl…$/);
 });
 
 test('--once, a pipe and a dumb terminal print once and exit', TIMEOUT, async () => {

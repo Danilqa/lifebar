@@ -2,7 +2,7 @@ import { formatVitalsLine } from '../machine/vitals-line';
 import { formatCheckingLine, formatUsageLine } from '../usage/usage-line';
 import type { Paint } from '../utils/colour';
 import { MINUTE_MS } from '../utils/date-time';
-import { drawHeartbeat } from './heartbeat';
+import { drawHeart } from './heartbeat';
 import type { LiveState } from './types';
 
 const SHOW_AGE_AFTER_MS = 5 * MINUTE_MS;
@@ -21,8 +21,7 @@ export function getLiveLines(state: LiveState, nowMs: number, beats: number, pai
   return [
     ...getNumberLines(state, nowMs, paint),
     '',
-    drawHeartbeat(beats, paint),
-    paint('dim', HINT),
+    `${drawHeart(beats, paint)} ${paint('dim', HINT)}`,
   ];
 }
 
