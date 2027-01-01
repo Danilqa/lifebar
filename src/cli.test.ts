@@ -33,7 +33,7 @@ let folder: string;
 let temporary: string;
 
 beforeEach(async () => {
-  folder = await fs.mkdtemp(path.join(os.tmpdir(), 'test-hpbar-'));
+  folder = await fs.mkdtemp(path.join(os.tmpdir(), 'test-lifebar-'));
   temporary = path.join(folder, 'tmp');
   await fs.mkdir(temporary);
 });
@@ -69,7 +69,7 @@ async function assertNothingIsLeft(...names: string[]) {
   }
   const left = await fs.readdir(temporary);
   assert.deepEqual(
-    left.filter(item => item.startsWith('hpbar-')),
+    left.filter(item => item.startsWith('lifebar-')),
     [],
   );
 }
@@ -157,7 +157,7 @@ test('a codex that is logged out gives "usage unavailable", and its errors are n
   assert.equal(exitCode, 0);
 });
 
-test('hpbar exits after the last line, even when something still holds the output of codex', async () => {
+test('lifebar exits after the last line, even when something still holds the output of codex', async () => {
   const hold = `perl -MPOSIX -e 'setsid; open F, ">held"; exec "sleep 20"' &\necho $! > holder.pids`;
   const answer = `${hold}\n${waitFor('held')}\n${printMessage(makeAnswer())}`;
   await writeFake('codex', makeCodexScript(answer));
@@ -200,9 +200,9 @@ test('Ctrl-C stops claude and codex and removes their temporary folders', async 
 
 test('--version and --help print and exit, and any other argument is an error', async () => {
   assert.equal((await start(['--version']).result).stdout, `${version}\n`);
-  assert.match((await start(['--help']).result).stdout, /^Usage: hpbar\n/);
+  assert.match((await start(['--help']).result).stdout, /^Usage: lifebar\n/);
   const { stdout, stderr, exitCode } = await start(['--json']).result;
   assert.equal(stdout, '');
-  assert.match(stderr, /^hpbar: unknown argument "--json"/);
+  assert.match(stderr, /^lifebar: unknown argument "--json"/);
   assert.equal(exitCode, 1);
 });

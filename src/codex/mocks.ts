@@ -33,7 +33,7 @@ export function makeCodexScript(sendAnswer: string): string {
     '[ "$*" = app-server ] || exit 64',
     'read -r line && printf "%s\\n" "$line" > requests',
     printMessage('{"method":"remoteControl/status/changed","params":{"id":1}}'),
-    printMessage('{"id":1,"result":{"userAgent":"hpbar"}}'),
+    printMessage('{"id":1,"result":{"userAgent":"lifebar"}}'),
     'read -r line && printf "%s\\n" "$line" >> requests',
     'read -r line && printf "%s\\n" "$line" >> requests',
     printMessage('{"method":"account/updated","params":{"authMode":"chatgpt"}}'),

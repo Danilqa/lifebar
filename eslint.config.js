@@ -100,7 +100,7 @@ const blockComment = {
 
 const NO_NETWORK = {
   name: 'fetch',
-  message: 'hpbar makes no network call. Only the claude and codex commands it starts do.',
+  message: 'lifebar makes no network call. Only the claude and codex commands it starts do.',
 };
 
 const ONLY_TESTS_IMPORT_MOCKS = {

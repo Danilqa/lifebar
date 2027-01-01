@@ -1,13 +1,13 @@
 # AGENTS.md
 
-`hpbar` is a terminal command for macOS and Linux that prints the machine's vitals and the usage of the Claude and Codex plans.
+`lifebar` is a terminal command for macOS and Linux that prints the machine's vitals and the usage of the Claude and Codex plans.
 
 ## Commands
 
 ```bash
 pnpm install
 pnpm cli         # the command from source
-pnpm build       # dist/cli.js; bin/hpbar.js runs it once the sources are gone
+pnpm build       # dist/cli.js; bin/lifebar.js runs it once the sources are gone
 pnpm validate    # format check, lint, knip, typecheck and tests
 ```
 
@@ -18,7 +18,7 @@ Exact versions only: `pnpm-workspace.yaml` sets `saveExact`. pnpm 11 and Node 24
 Every kind of file has one home and one name. There is no catch-all folder for code that merely appears together.
 
 ```
-bin/hpbar.js             The command: src/cli.ts through tsx in a checkout, dist/cli.js when installed.
+bin/lifebar.js           The command: src/cli.ts through tsx in a checkout, dist/cli.js when installed.
 media/                   The pictures of the README.
 src/
   cli.ts                 The entry: parses the arguments, prints the lines in their order.

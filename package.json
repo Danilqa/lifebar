@@ -1,5 +1,5 @@
 {
-  "name": "hpbar",
+  "name": "lifebar",
   "version": "0.1.0",
   "type": "module",
   "description": "Your machine's vitals and your Claude and Codex limits in one terminal command",
@@ -17,14 +17,14 @@
   ],
   "license": "MIT",
   "author": "Daniil Sitdikov",
-  "homepage": "https://github.com/Danilqa/hpbar#readme",
-  "bugs": "https://github.com/Danilqa/hpbar/issues",
+  "homepage": "https://github.com/Danilqa/lifebar#readme",
+  "bugs": "https://github.com/Danilqa/lifebar/issues",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Danilqa/hpbar.git"
+    "url": "git+https://github.com/Danilqa/lifebar.git"
   },
   "bin": {
-    "hpbar": "bin/hpbar.js"
+    "lifebar": "bin/lifebar.js"
   },
   "files": [
     "bin",

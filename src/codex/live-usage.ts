@@ -20,7 +20,7 @@ interface LiveUsageOptions {
 
 async function askForUsage(stdin: Writable, stdout: Readable, signal: AbortSignal) {
   const send = (message: object) => stdin.write(`${JSON.stringify(message)}\n`);
-  const clientInfo = { name: 'hpbar', title: 'hpbar', version };
+  const clientInfo = { name: 'lifebar', title: 'lifebar', version };
   send({ id: INITIALIZE_ID, method: 'initialize', params: { clientInfo } });
   let rest = '';
   for await (const chunk of addAbortSignal(signal, stdout.setEncoding('utf8'))) {

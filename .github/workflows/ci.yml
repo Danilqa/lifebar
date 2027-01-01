@@ -58,7 +58,7 @@ jobs:
           mkdir "$RUNNER_TEMP/project"
           cd "$RUNNER_TEMP/project"
           npm init -y > /dev/null
-          npm install --no-audit --no-fund "$RUNNER_TEMP"/hpbar-*.tgz
-          test ! -e node_modules/hpbar/src
-          npx --no-install hpbar | tee output.txt
+          npm install --no-audit --no-fund "$RUNNER_TEMP"/lifebar-*.tgz
+          test ! -e node_modules/lifebar/src
+          npx --no-install lifebar | tee output.txt
           grep -qE '^CPU: [0-9]+% \| RAM: [0-9]+/[0-9]+ GB \| Disk: [0-9]+ GB free$' output.txt

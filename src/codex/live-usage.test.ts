@@ -19,7 +19,7 @@ let folder: string;
 let requests: string;
 
 before(async () => {
-  folder = await fs.mkdtemp(path.join(os.tmpdir(), 'test-hpbar-'));
+  folder = await fs.mkdtemp(path.join(os.tmpdir(), 'test-lifebar-'));
   requests = path.join(folder, 'requests');
 });
 
@@ -46,7 +46,7 @@ async function checkHasStopped() {
 test('codex is asked in its order and left to exit by itself', async () => {
   const { numbers } = await read(makeCodexScript(printMessage(makeAnswer())));
   assert.deepEqual(numbers, NUMBERS);
-  const clientInfo = { name: 'hpbar', title: 'hpbar', version };
+  const clientInfo = { name: 'lifebar', title: 'lifebar', version };
   assert.deepEqual((await fs.readFile(requests, 'utf8')).split('\n'), [
     JSON.stringify({ id: 1, method: 'initialize', params: { clientInfo } }),
     '{"method":"initialized"}',
@@ -84,7 +84,7 @@ test('a codex that crashes, before or after the first answer, has no windows', a
   }
 });
 
-test('a codex that stops listening after its first answer does not crash hpbar', async () => {
+test('a codex that stops listening after its first answer does not crash lifebar', async () => {
   const script = `exec 0<&-\n${printMessage('{"id":1,"result":{}}')}\nsleep 0.3`;
   assert.deepEqual((await read(script)).numbers, []);
 });

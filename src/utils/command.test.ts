@@ -8,7 +8,7 @@ import { findCommand } from './command';
 let folder: string;
 
 beforeEach(async () => {
-  folder = await fs.mkdtemp(path.join(os.tmpdir(), 'test-hpbar-'));
+  folder = await fs.mkdtemp(path.join(os.tmpdir(), 'test-lifebar-'));
 });
 
 afterEach(() => fs.rm(folder, { recursive: true, force: true }));
@@ -47,6 +47,6 @@ test('another known folder is used only when PATH has no such command', async ()
 });
 
 test('without PATH nothing is found', async () => {
-  assert.equal(await findCommand('bin/hpbar.js', undefined), null);
-  assert.equal(await findCommand('bin/hpbar.js', ''), null);
+  assert.equal(await findCommand('bin/lifebar.js', undefined), null);
+  assert.equal(await findCommand('bin/lifebar.js', ''), null);
 });

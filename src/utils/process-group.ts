@@ -31,7 +31,7 @@ export async function runInProcessGroup<Child extends ChildProcess, T>(
   start: (options: GroupOptions) => Child,
   use: (child: Child, ended: Promise<void>) => Promise<T>,
 ): Promise<T> {
-  const folder = await fs.mkdtemp(path.join(os.tmpdir(), 'hpbar-'));
+  const folder = await fs.mkdtemp(path.join(os.tmpdir(), 'lifebar-'));
   try {
     const child = start({ cwd: folder, detached: true });
     const ended = once(child, 'exit').then(

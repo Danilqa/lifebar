@@ -15,7 +15,7 @@ let stateFile: string;
 let newAtMs: number;
 
 before(async () => {
-  folder = await fs.mkdtemp(path.join(os.tmpdir(), 'test-hpbar-'));
+  folder = await fs.mkdtemp(path.join(os.tmpdir(), 'test-lifebar-'));
   stateFile = path.join(folder, 'state.json');
 });
 
