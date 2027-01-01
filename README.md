@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="media/logo.png" alt="lifebar" width="525">
+  <img src="media/logo.png" alt="lifebar" width="175">
 </p>
 
 See your machine's CPU, memory and disk, and how much of your Claude and Codex plans you have used, from the terminal.
