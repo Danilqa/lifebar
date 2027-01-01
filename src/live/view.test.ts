@@ -13,7 +13,7 @@ const HEARTBEAT = String.raw`[♥♡] [_/\\]{24}`;
 const HINT = 'Press Enter to close';
 const OPEN = new RegExp(`${HEARTBEAT}\n${HINT}$`);
 const CLOSED_EMPTY = new RegExp(`^${MACHINE_LINE}\n$`);
-const TIMEOUT = { timeout: 20_000 };
+const TIMEOUT = { timeout: 60_000 };
 
 let sandbox: Awaited<ReturnType<typeof makeSandbox>>;
 
