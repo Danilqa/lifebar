@@ -11,9 +11,16 @@ interface Run {
   readSaved?: (nowMs: number) => Usage | null;
   refresh?: (nowMs: number) => Usage | null;
   refreshTakesMs?: number;
+  toClock?: (nowMs: number) => number;
 }
 
-async function run({ forMs, readSaved, refresh, refreshTakesMs = 0 }: Run) {
+async function run({
+  forMs,
+  readSaved,
+  refresh,
+  refreshTakesMs = 0,
+  toClock = nowMs => nowMs,
+}: Run) {
   let nowMs = NOW_MS;
   const controller = new AbortController();
   const refreshes: number[] = [];
@@ -32,12 +39,12 @@ async function run({ forMs, readSaved, refresh, refreshTakesMs = 0 }: Run) {
       refreshes.push(nowMs - NOW_MS);
       await pass(refreshTakesMs);
       if (refresh === undefined) throw new Error('no numbers');
-      return refresh(nowMs);
+      return refresh(toClock(nowMs));
     },
   };
   await trackUsage({
     source,
-    clock: { now: () => nowMs, sleep: pass },
+    clock: { now: () => toClock(nowMs), sleep: pass },
     signal: controller.signal,
     report: state => reports.push(state),
   });
@@ -70,11 +77,28 @@ test('after failures the next refresh waits longer, up to 10 minutes', async () 
 test('one that lands after failures brings the usual pace back', async () => {
   const { refreshes, reports } = await run({
     forMs: 9 * MINUTE_MS,
-    refresh: nowMs =>
-      nowMs < NOW_MS + 4 * MINUTE_MS ? null : makeUsage({ fetchedAtMs: nowMs, windows: [] }),
+    refresh: nowMs => (nowMs < NOW_MS + 4 * MINUTE_MS ? null : makeUsage({ fetchedAtMs: nowMs })),
   });
   assert.deepEqual(inMinutes(refreshes), [0, 4, 6, 8]);
   assert.equal(reports.at(-1)?.isChecking, true);
+});
+
+test('new numbers without a window are an answer, not something still on its way', async () => {
+  const { reports } = await run({
+    forMs: MINUTE_MS,
+    refresh: fetchedAtMs => makeUsage({ fetchedAtMs, windows: [] }),
+  });
+  assert.equal(reports[0]?.isChecking, true);
+  assert.equal(reports.at(-1)?.isChecking, false);
+});
+
+test('a clock that is set back does not put the next refresh off', async () => {
+  const { refreshes } = await run({
+    forMs: 8 * MINUTE_MS,
+    refresh: fetchedAtMs => makeUsage({ fetchedAtMs }),
+    toClock: nowMs => (nowMs < NOW_MS + MINUTE_MS ? nowMs : nowMs - 60 * MINUTE_MS),
+  });
+  assert.deepEqual(inMinutes(refreshes), [0, 1, 3, 5, 7]);
 });
 
 test('a refresh that gives the old numbers back is a failure, and they stay', async () => {

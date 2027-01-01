@@ -23,17 +23,22 @@ export function getWaitMs(failures: number): number {
 export async function trackUsage({ source, clock, signal, report }: TrackUsageOptions) {
   let usage: Usage | null = null;
   let failures = 0;
-  let waitUntilMs = -Infinity;
-  const tell = () => report({ tool: source.tool, usage, isChecking: failures === 0 });
+  let triedAtMs = -Infinity;
+  const tell = () => {
+    const isChecking = failures === 0 && usage?.windows.length !== 0;
+    report({ tool: source.tool, usage, isChecking });
+  };
   while (!signal.aborted) {
     usage = (await source.readSaved()) ?? usage;
     tell();
-    if (clock.now() >= waitUntilMs && checkIsOld(usage, clock.now(), REFRESH_EVERY_MS)) {
+    const sinceTriedMs = clock.now() - triedAtMs;
+    const isWaiting = sinceTriedMs >= 0 && sinceTriedMs < getWaitMs(failures);
+    if (!isWaiting && checkIsOld(usage, clock.now(), REFRESH_EVERY_MS)) {
       const options: RefreshOptions = { saved: usage, signal, giveUpMs: GIVE_UP_MS };
       const fresh = await source.refresh(options).catch(() => null);
       usage = fresh ?? usage;
       failures = checkIsOld(fresh, clock.now(), FRESH_MS) ? failures + 1 : 0;
-      waitUntilMs = clock.now() + getWaitMs(failures);
+      triedAtMs = clock.now();
       tell();
     }
     await clock.sleep(LOOK_EVERY_MS, signal);
