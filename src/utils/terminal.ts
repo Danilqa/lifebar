@@ -2,6 +2,10 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 const QUICK_MS = 50;
 
+export function checkIsInteractive(): boolean {
+  return process.stdin.isTTY && process.stdout.isTTY && process.env['TERM'] !== 'dumb';
+}
+
 export function printLine(line: string): void {
   process.stdout.write(`${line}\n`);
 }

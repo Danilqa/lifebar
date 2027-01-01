@@ -6,7 +6,7 @@ import { after, before, beforeEach, test } from 'node:test';
 import { checkIsAlive, readFakePids, waitUntilStopped, writeFakeCommand } from '../utils/mocks';
 import { makeState } from './mocks';
 import { refreshUsage } from './refresh';
-import { readSavedUsage } from './storage';
+import { makeSavedUsageReader } from './storage';
 
 const LONG_MS = 30_000;
 
@@ -31,9 +31,9 @@ const writeFakeClaude = (script: string) => writeFakeCommand(folder, 'claude', s
 const readPids = () => readFakePids(folder, 'claude');
 
 async function refresh(command: string, giveUpMs = LONG_MS) {
-  const saved = await readSavedUsage(stateFile);
+  const readSaved = makeSavedUsageReader(stateFile);
   const { signal } = new AbortController();
-  return refreshUsage({ stateFile, saved, signal, command, giveUpMs });
+  return refreshUsage({ readSaved, saved: await readSaved(), signal, command, giveUpMs });
 }
 
 test('the new numbers are returned as soon as they are saved, and claude is stopped', async () => {

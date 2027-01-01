@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Paint } from '../utils/colour';
 import { DAY_MS, HOUR_MS, MINUTE_MS } from '../utils/date-time';
-import type { UsageWindow } from './types';
+import { makeUsage, NOW_MS } from './mocks';
+import type { Usage, UsageWindow } from './types';
 import { formatUsageLine } from './usage-line';
 
-const NOW_MS = Date.parse('2026-12-31T22:00:00Z');
 const plain: Paint = (_colour, text) => text;
 
 const makeWindow = (lengthMs: number, usedPercent: number, resetsAtMs: number | null = null) => ({
@@ -14,8 +14,17 @@ const makeWindow = (lengthMs: number, usedPercent: number, resetsAtMs: number | 
   resetsAtMs,
 });
 
-const format = (windows: UsageWindow[], paint = plain) =>
-  formatUsageLine({ tool: 'Codex', windows, nowMs: NOW_MS, paint });
+const showAgeAfterMs = MINUTE_MS;
+
+const format = (windows: UsageWindow[], paint = plain) => {
+  const usage = { fetchedAtMs: NOW_MS, windows };
+  return formatUsageLine({ tool: 'Codex', usage, showAgeAfterMs, nowMs: NOW_MS, paint });
+};
+
+const formatFrom = (fetchedAtMs: number) => {
+  const usage = makeUsage({ fetchedAtMs });
+  return formatUsageLine({ tool: 'Claude', usage, showAgeAfterMs, nowMs: NOW_MS, paint: plain });
+};
 
 test('the longest window comes first', () => {
   assert.equal(
@@ -50,6 +59,28 @@ test('a window that has reset is left out', () => {
   assert.equal(format([hasReset]), 'Codex: usage unavailable');
 });
 
-test('with no window the line says so', () => {
-  assert.equal(format([]), 'Codex: usage unavailable');
+test('new numbers are shown without an age, old ones with it', () => {
+  const line = 'Claude: weekly 86% used, 5-hour 77% used';
+  assert.equal(formatFrom(NOW_MS - MINUTE_MS), line);
+  assert.equal(formatFrom(NOW_MS - 125 * MINUTE_MS), `${line} (2 hours ago)`);
+});
+
+test('numbers from the future, saved before the clock was set back, do not pass for new', () => {
+  assert.match(formatFrom(NOW_MS + MINUTE_MS), / \(age unknown\)$/);
+});
+
+test('with no number to show, the line says so, or that they are on their way', () => {
+  const formatEmpty = (usage: Usage | null, isChecking: boolean) =>
+    formatUsageLine({
+      tool: 'Claude',
+      usage,
+      showAgeAfterMs,
+      isChecking,
+      nowMs: NOW_MS,
+      paint: plain,
+    });
+  for (const usage of [null, makeUsage({ fetchedAtMs: 1000, windows: [] })]) {
+    assert.equal(formatEmpty(usage, false), 'Claude: usage unavailable');
+    assert.equal(formatEmpty(usage, true), 'Claude: checking…');
+  }
 });

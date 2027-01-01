@@ -1,7 +1,6 @@
-import type { UsageWindow } from '../usage/types';
+import type { Usage, UsageWindow } from '../usage/types';
 import { DAY_MS, HOUR_MS } from '../utils/date-time';
 import { checkIsRecord } from '../utils/json';
-import type { SavedUsage } from './types';
 
 function parseWindow(value: unknown, lengthMs: number): UsageWindow[] {
   if (!checkIsRecord(value)) return [];
@@ -14,7 +13,7 @@ function parseWindow(value: unknown, lengthMs: number): UsageWindow[] {
   return Number.isNaN(resetsAtMs) ? [] : [{ lengthMs, usedPercent: utilization, resetsAtMs }];
 }
 
-export function parseSavedUsage(state: unknown): SavedUsage | null {
+export function parseSavedUsage(state: unknown): Usage | null {
   const cached = checkIsRecord(state) ? state['cachedUsageUtilization'] : null;
   if (!checkIsRecord(cached)) return null;
   const { fetchedAtMs, utilization } = cached;

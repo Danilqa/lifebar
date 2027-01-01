@@ -17,8 +17,12 @@ export function getBusyPercent(before: CpuTimes[], after: CpuTimes[]): number {
   return Math.min(100, Math.max(0, 100 * (1 - idle / all)));
 }
 
-export async function measureCpuPercent(): Promise<number> {
-  const before = os.cpus();
-  await sleep(SAMPLE_MS);
-  return getBusyPercent(before, os.cpus());
+export function makeCpuMeter(): () => Promise<number> {
+  let last: CpuTimes[] | null = null;
+  return async () => {
+    const before = last ?? os.cpus();
+    if (last === null) await sleep(SAMPLE_MS);
+    last = os.cpus();
+    return getBusyPercent(before, last);
+  };
 }

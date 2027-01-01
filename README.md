@@ -22,9 +22,11 @@ It runs on macOS and Linux with Node 24 or newer.
 lifebar
 ```
 
+It stays open and updates every second. Press Enter to close it, or run `lifebar --once` to print once.
+
 Claude and Codex each get a line only if they are installed.
 
-The Claude numbers come from the file where Claude Code saves them. If they are over a minute old, `lifebar` asks Claude Code to update them. `lifebar` asks Codex for its numbers on every run. Neither uses tokens, and `lifebar` never reads your logins.
+The Claude numbers come from the file where Claude Code saves them. If they are old, `lifebar` asks Claude Code to update them. It asks Codex directly. While it is open, it asks again every two minutes. None of this uses tokens, and `lifebar` never reads your logins.
 
 ## License
 
