@@ -3,7 +3,7 @@ import { styleText } from 'node:util';
 const YELLOW_FROM_PERCENT = 60;
 const RED_FROM_PERCENT = 85;
 
-export type Colour = 'green' | 'yellow' | 'red';
+export type Colour = 'green' | 'yellow' | 'red' | 'dim';
 
 export type Paint = (colour: Colour, text: string) => string;
 

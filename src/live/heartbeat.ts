@@ -20,5 +20,6 @@ export function drawHeartbeat(beats: number, paint: Paint): string {
   const phase = beats % 1;
   const start = ONE_BEAT.length - Math.floor(phase * ONE_BEAT.length);
   const heart = phase < FULL_HEART_SHARE ? '♥' : '♡';
-  return `${paint('red', heart)} ${TRACE.slice(start, start + TRACE_COLUMNS)}`;
+  const trace = TRACE.slice(start, start + TRACE_COLUMNS);
+  return `${paint('red', heart)} ${paint('dim', trace)}`;
 }

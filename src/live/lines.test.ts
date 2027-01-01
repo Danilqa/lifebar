@@ -37,6 +37,11 @@ test('the heartbeat and the hint stand under the numbers', () => {
   ]);
 });
 
+test('the hint is dim', () => {
+  const lines = getLiveLines(makeState(0), NOW_MS, 0, (colour, text) => `<${colour}>${text}</>`);
+  assert.equal(lines.at(-1), '<dim>Press Enter to close</>');
+});
+
 test('an age appears only over 5 minutes', () => {
   const getClaude = (ageMs: number) => getLiveLines(makeState(ageMs), NOW_MS, 0, plain)[1];
   assert.equal(getClaude(5 * MINUTE_MS), CLAUDE);

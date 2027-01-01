@@ -18,7 +18,7 @@ function getNumberLines({ vitals, usages }: LiveState, nowMs: number, paint: Pai
 }
 
 export function getLiveLines(state: LiveState, nowMs: number, beats: number, paint: Paint) {
-  return [...getNumberLines(state, nowMs, paint), '', drawHeartbeat(beats, paint), HINT];
+  return [...getNumberLines(state, nowMs, paint), '', drawHeartbeat(beats, paint), paint('dim', HINT)];
 }
 
 export function getLastLines(state: LiveState, nowMs: number, paint: Paint): string[] {

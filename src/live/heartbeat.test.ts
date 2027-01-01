@@ -24,7 +24,7 @@ test('a beat fills the heart and sends a pulse along the trace', () => {
   assert.equal(drawHeartbeat(7, plain), drawHeartbeat(0, plain));
 });
 
-test('only the heart is red', () => {
+test('the heart is red and the trace dim', () => {
   const line = drawHeartbeat(0, (colour, text) => `<${colour}>${text}</>`);
-  assert.match(line, /^<red>♥<\/> [_/\\]{24}$/);
+  assert.match(line, /^<red>♥<\/> <dim>[_/\\]{24}<\/>$/);
 });
