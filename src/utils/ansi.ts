@@ -12,6 +12,9 @@ export const WRAP_ON = `${ESCAPE}[?7h`;
 export const HIDE_CURSOR = `${ESCAPE}[?25l`;
 export const SHOW_CURSOR = `${ESCAPE}[?25h`;
 
+export const MARK_PASTES = `${ESCAPE}[?2004h`;
+export const LEAVE_PASTES = `${ESCAPE}[?2004l`;
+
 export const moveUp = (rows: number) => (rows === 0 ? '' : `${ESCAPE}[${rows}A`);
 export const moveDown = (rows: number) => (rows === 0 ? '' : `${ESCAPE}[${rows}B`);
 

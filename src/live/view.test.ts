@@ -138,22 +138,42 @@ for (const [name, exitCode] of [
 
 test('an error cleans up too', TIMEOUT, async () => {
   const setup = `
-    const { statfs } = fs.promises;
-    let calls = 0;
-    fs.promises.statfs = file => (++calls === 3 ? Promise.reject(new Error('no disk')) : statfs(file));
+    const now = performance.now.bind(performance);
+    let frames = 0;
+    performance.now = () => {
+      if (new Error().stack.includes('drawFrames') && ++frames === 9) throw new Error('no time');
+      return now();
+    };
   `;
   const { terminal, waitFor, exit } = sandbox.startInTerminal([], { columns: 300, setup });
   await waitFor(OPEN);
   assert.equal(await exit, 1);
-  assert.match(getScreen(terminal), new RegExp(`^${MACHINE_LINE}\n[^]*Error: no disk`));
+  assert.match(getScreen(terminal), new RegExp(`^${MACHINE_LINE}\n[^]*Error: no time`));
   assert.doesNotMatch(getScreen(terminal), new RegExp(HINT));
   assert.equal(terminal.checkIsCursorShown(), true);
 });
 
-test('other keys do nothing, and Enter after them closes', TIMEOUT, async () => {
+test('a reading that fails once does not close the view', TIMEOUT, async () => {
+  const setup = `
+    const { statfs } = fs.promises;
+    let calls = 0;
+    fs.promises.statfs = async file => {
+      calls += 1;
+      if (calls === 2) throw new Error('no disk');
+      return calls === 1 ? statfs(file) : { bavail: 4242, bsize: 1e9 };
+    };
+  `;
+  const { waitFor, type, exit } = sandbox.startInTerminal([], { setup });
+  await waitFor(/Disk: 4242 GB free/);
+  type('\r');
+  assert.equal(await exit, 0);
+});
+
+test('other keys and pasted text do nothing, and Enter after them closes', TIMEOUT, async () => {
   const { terminal, waitFor, type, exit } = sandbox.startInTerminal();
   await waitFor(OPEN);
-  type('ls -a\u001B[A');
+  type('ls -a\u001B[A\u001BOq');
+  type('\u001B[200~ls -q\r\u001B[201~');
   await sleep(1500);
   assert.match(getScreen(terminal), new RegExp(`^${MACHINE_LINE}\n\n${HEARTBEAT}\n${HINT}$`));
   type('abc\r');
@@ -205,27 +225,25 @@ test('NO_COLOR takes the colours away', TIMEOUT, async () => {
   }
 });
 
+const startInBash = async () => {
+  const bash = ['/bin/bash', '--norc', '--noprofile', '--noediting', '-i', '-s'];
+  const session = sandbox.startInTerminal([], {
+    env: { PS1: '> ' },
+    wrap: command => [...bash, ...command],
+  });
+  await session.waitFor(/>$/);
+  session.type('"$@"\r');
+  await session.waitFor(OPEN);
+  session.type('\u001A');
+  await session.waitFor(/Stopped[^]*>$/);
+  return session;
+};
+
 test(
   'Ctrl-Z gives the terminal back to the shell, and fg opens the view again',
   TIMEOUT,
   async () => {
-    const { terminal, waitFor, type, exit } = sandbox.startInTerminal([], {
-      env: { PS1: '> ' },
-      wrap: command => [
-        '/bin/bash',
-        '--norc',
-        '--noprofile',
-        '--noediting',
-        '-i',
-        '-s',
-        ...command,
-      ],
-    });
-    await waitFor(/>$/);
-    type('"$@"\r');
-    await waitFor(OPEN);
-    type('\u001A');
-    await waitFor(/Stopped[^]*>$/);
+    const { terminal, waitFor, type, exit } = await startInBash();
     assert.equal(terminal.checkIsCursorShown(), true);
     assert.doesNotMatch(getScreen(terminal), new RegExp(HINT));
     type('echo typed\r');
@@ -240,6 +258,19 @@ test(
     assert.equal(await exit, 7);
   },
 );
+
+test('a stopped view that is killed ends', TIMEOUT, async () => {
+  const { waitFor, type } = await startInBash();
+  type('pid=$(jobs -p); kill %1; while kill -0 $pid; do /bin/sleep 0.1; done; echo gone\r');
+  await waitFor(/\ngone\n/);
+});
+
+test('a resize while the view is stopped is seen after fg', TIMEOUT, async () => {
+  const { waitFor, type, resize } = await startInBash();
+  resize(20, 24);
+  type('fg\r');
+  await waitFor(/\nCPU: .{14}…\n\n.+\nPress Enter to close$/);
+});
 
 test('--once, a pipe and a dumb terminal print once and exit', TIMEOUT, async () => {
   const starts = [

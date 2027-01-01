@@ -24,19 +24,13 @@ export interface ScreenOutput {
   write: (text: string) => unknown;
 }
 
-export interface Screen {
-  draw: (lines: string[]) => void;
-  close: (lines: string[]) => void;
-  forget: () => void;
-}
-
 interface Drawn {
   lines: string[];
   columns: number;
   rows: number;
 }
 
-export function makeScreen(output: ScreenOutput): Screen {
+export function makeScreen(output: ScreenOutput) {
   let drawn: Drawn | null = null;
 
   const getSize = () => ({
@@ -66,7 +60,7 @@ export function makeScreen(output: ScreenOutput): Screen {
   };
 
   return {
-    draw: allLines => {
+    draw: (allLines: string[]) => {
       const { columns, rows } = getSize();
       const lines = allLines.slice(0, rows).map(line => cutToWidth(line, columns));
       const isSamePlace =
@@ -77,15 +71,11 @@ export function makeScreen(output: ScreenOutput): Screen {
       }
       drawn = { lines, columns, rows };
     },
-    close: lines => {
+    close: (lines: string[]) => {
       const { columns } = getSize();
       const rows = lines.map(line => `${CLEAR_TO_LINE_END}${cutToWidth(line, columns)}\r\n`);
       const clear = rows.length === 0 ? '' : CLEAR_BELOW;
       write(`${TO_LINE_START}${rows.join('')}${clear}${SHOW_CURSOR}`);
-      drawn = null;
-    },
-    forget: () => {
-      drawn = null;
     },
   };
 }

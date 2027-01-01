@@ -1,3 +1,4 @@
+import { LEAVE_PASTES, MARK_PASTES } from '../utils/ansi';
 import { handleJobControl } from '../utils/job-control';
 import { makeKeyboard } from '../utils/keyboard';
 import { makeScreen } from '../utils/screen';
@@ -7,24 +8,19 @@ interface StageOptions {
   onClose: () => void;
 }
 
-interface Stage {
-  draw: (lines: string[]) => void;
-  close: () => void;
-}
-
 const interruptGroup = () => process.kill(0, 'SIGINT');
 const hangUp = () => process.kill(process.pid, 'SIGHUP');
 
-export function openStage({ getLastLines, onClose }: StageOptions): Stage {
-  const screen = makeScreen(process.stdout);
+export function openStage({ getLastLines, onClose }: StageOptions) {
+  let screen = makeScreen(process.stdout);
   const keyboard = makeKeyboard({
     input: process.stdin,
     actions: {
-      '\r': onClose,
-      '\n': onClose,
+      return: onClose,
+      enter: onClose,
       q: onClose,
-      '\u0003': interruptGroup,
-      '\u001A': () => jobs.suspend(),
+      'ctrl-c': interruptGroup,
+      'ctrl-z': () => jobs.suspend(),
     },
     onEnd: hangUp,
   });
@@ -32,15 +28,19 @@ export function openStage({ getLastLines, onClose }: StageOptions): Stage {
 
   const enter = () => {
     isOpen = true;
-    screen.forget();
+    screen = makeScreen(process.stdout);
+    // A stopped process is not told of a new size: this makes Node read it again.
+    process.emit('SIGWINCH');
     // The shell may have changed the mode of the terminal behind Node's back: only a real switch sets it again.
     keyboard.stop();
     keyboard.start();
+    process.stdout.write(MARK_PASTES);
   };
   const leave = () => {
     if (!isOpen) return;
     isOpen = false;
     screen.close(getLastLines());
+    process.stdout.write(LEAVE_PASTES);
     keyboard.stop();
   };
   const jobs = handleJobControl({ leave, enter });
@@ -48,7 +48,7 @@ export function openStage({ getLastLines, onClose }: StageOptions): Stage {
   process.once('exit', leave);
   enter();
   return {
-    draw: lines => {
+    draw: (lines: string[]) => {
       if (isOpen) screen.draw(lines);
     },
     close: () => {

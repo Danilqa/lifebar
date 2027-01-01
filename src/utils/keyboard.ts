@@ -1,9 +1,6 @@
+import { emitKeypressEvents } from 'node:readline';
+import type { Key } from 'node:readline';
 import type { ReadStream } from 'node:tty';
-
-export interface Keyboard {
-  start: () => void;
-  stop: () => void;
-}
 
 interface KeyboardOptions {
   input: ReadStream;
@@ -11,25 +8,23 @@ interface KeyboardOptions {
   onEnd: () => void;
 }
 
-export function makeKeyboard({ input, actions, onEnd }: KeyboardOptions): Keyboard {
-  const read = (chunk: Buffer) => {
-    for (const byte of chunk) {
-      const act = actions[String.fromCharCode(byte)];
-      if (act === undefined) continue;
-      act();
-      return;
-    }
+export function makeKeyboard({ input, actions, onEnd }: KeyboardOptions) {
+  let isPasting = false;
+  const press = (_text: string | undefined, { name = '', ctrl = false }: Key) => {
+    if (name.startsWith('paste-')) isPasting = name === 'paste-start';
+    else if (!isPasting) actions[ctrl ? `ctrl-${name}` : name]?.();
   };
+  emitKeypressEvents(input);
   input.on('end', onEnd);
   input.on('error', onEnd);
   return {
     start: () => {
-      input.on('data', read);
+      input.on('keypress', press);
       input.setRawMode(true);
       input.resume();
     },
     stop: () => {
-      input.off('data', read);
+      input.off('keypress', press);
       input.pause();
       input.setRawMode(false);
     },

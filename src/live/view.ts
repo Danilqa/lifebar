@@ -36,7 +36,7 @@ export async function showLive(interrupted: AbortSignal): Promise<void> {
     await clock.sleep(VITALS_EVERY_MS, end);
     while (!end.aborted) {
       const nextTick = clock.sleep(VITALS_EVERY_MS, end);
-      state.vitals = await readVitals();
+      state.vitals = await readVitals().catch(() => state.vitals);
       await nextTick;
     }
   };
