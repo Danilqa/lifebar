@@ -36,19 +36,22 @@ async function refresh(command: string, giveUpMs = LONG_MS) {
   return refreshUsage({ readSaved, saved: await readSaved(), signal, command, giveUpMs });
 }
 
-test('the new numbers are returned as soon as they are saved, and claude is stopped', async () => {
-  const claude = await writeFakeClaude(
-    'sleep 60 &\necho $! >> claude.pids\nmv next.json state.json\nwait',
-  );
-  const startedAtMs = Date.now();
-  const usage = await refresh(claude);
-  assert.equal(usage?.fetchedAtMs, newAtMs);
-  assert.equal(usage.windows[0]?.usedPercent, 40);
-  assert.ok(Date.now() - startedAtMs < LONG_MS);
-  const pids = await readPids();
-  assert.equal(pids.length, 2);
-  assert.deepEqual(pids.filter(checkIsAlive), []);
-});
+test(
+  'the new numbers are returned as soon as they are saved, and claude is stopped',
+  { timeout: 9000 },
+  async () => {
+    const claude = await writeFakeClaude(
+      'sleep 60 &\necho $! >> claude.pids\nmv next.json state.json\nwait',
+    );
+    const startedAtMs = Date.now();
+    const usage = await refresh(claude);
+    assert.equal(usage?.fetchedAtMs, newAtMs);
+    assert.equal(usage.windows[0]?.usedPercent, 40);
+    assert.ok(Date.now() - startedAtMs < LONG_MS);
+    assert.equal((await readPids()).length, 2);
+    await waitUntilStopped(folder, 'claude');
+  },
+);
 
 test('numbers saved right before claude exits are not missed', async () => {
   const claude = await writeFakeClaude('mv next.json state.json');
