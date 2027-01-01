@@ -1,0 +1,6 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "includeEntryExports": true,
+  "entry": ["src/cli.ts", "src/**/*.test.ts"],
+  "ignoreBinaries": ["lifebar"]
+}

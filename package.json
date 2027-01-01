@@ -1,0 +1,67 @@
+{
+  "name": "lifebar",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Your machine's vitals and your Claude and Codex limits in one terminal command",
+  "keywords": [
+    "claude",
+    "claude-code",
+    "cli",
+    "codex",
+    "cpu",
+    "disk",
+    "memory",
+    "system-monitor",
+    "terminal",
+    "usage"
+  ],
+  "license": "MIT",
+  "author": "Daniil Sitdikov",
+  "homepage": "https://github.com/Danilqa/lifebar#readme",
+  "bugs": "https://github.com/Danilqa/lifebar/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Danilqa/lifebar.git"
+  },
+  "bin": {
+    "lifebar": "bin/lifebar.js"
+  },
+  "files": [
+    "bin",
+    "dist"
+  ],
+  "os": [
+    "darwin",
+    "linux"
+  ],
+  "scripts": {
+    "cli": "tsx src/cli.ts",
+    "build": "esbuild src/cli.ts --bundle --platform=node --format=esm --target=node24 --outfile=dist/cli.js",
+    "prepack": "pnpm run build",
+    "test": "tsx --test 'src/**/*.test.ts'",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "knip": "knip",
+    "validate": "pnpm format:check && pnpm lint && pnpm knip && pnpm typecheck && pnpm test"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@11.0.9",
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "26.6.3",
+    "esbuild": "0.28.2",
+    "eslint": "10.13.0",
+    "eslint-plugin-unicorn": "78.0.0",
+    "globals": "17.13.0",
+    "knip": "6.55.0",
+    "prettier": "3.9.10",
+    "tsx": "4.23.15",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
+    "typescript-eslint": "8.71.2",
+    "typescript7": "npm:typescript@7.0.2"
+  }
+}
