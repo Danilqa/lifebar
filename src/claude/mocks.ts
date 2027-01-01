@@ -1,17 +1,21 @@
-import fs from 'node:fs/promises';
-import path from 'node:path';
-import { MINUTE_MS } from '../utils/date-time';
-import type { Usage } from './types';
+import type { UsageWindow } from '../usage/types';
+import { DAY_MS, HOUR_MS, MINUTE_MS } from '../utils/date-time';
+import type { SavedUsage } from './types';
 
 export const NOW_MS = Date.parse('2026-12-31T22:00:00Z');
 
-export function makeUsage(usage: Partial<Usage> = {}): Usage {
-  return {
-    fetchedAtMs: NOW_MS - 1000,
-    weekly: { usedPercent: 86, resetsAtMs: NOW_MS + 5000 * MINUTE_MS },
-    fiveHour: { usedPercent: 77, resetsAtMs: NOW_MS + 100 * MINUTE_MS },
-    ...usage,
-  };
+export function makeWeekly(window: Partial<UsageWindow> = {}): UsageWindow {
+  const resetsAtMs = NOW_MS + 3 * DAY_MS;
+  return { lengthMs: 7 * DAY_MS, usedPercent: 86, resetsAtMs, ...window };
+}
+
+export function makeFiveHour(window: Partial<UsageWindow> = {}): UsageWindow {
+  const resetsAtMs = NOW_MS + 2 * HOUR_MS;
+  return { lengthMs: 5 * HOUR_MS, usedPercent: 77, resetsAtMs, ...window };
+}
+
+export function makeSavedUsage(saved: Partial<SavedUsage> = {}): SavedUsage {
+  return { fetchedAtMs: NOW_MS - 1000, windows: [makeWeekly(), makeFiveHour()], ...saved };
 }
 
 export function makeState(fetchedAtMs: number, weekly = 86, fiveHour = 77): string {
@@ -25,26 +29,4 @@ export function makeState(fetchedAtMs: number, weekly = 86, fiveHour = 77): stri
       },
     },
   });
-}
-
-export async function writeFakeClaude(folder: string, script: string): Promise<string> {
-  const command = path.join(folder, 'claude');
-  await fs.rm(path.join(folder, 'pids'), { force: true });
-  await fs.writeFile(command, `#!/bin/sh\ncd '${folder}'\necho $$ >> pids\n${script}\n`, {
-    mode: 0o755,
-  });
-  return command;
-}
-
-export async function readFakePids(folder: string): Promise<number[]> {
-  const pids = await fs.readFile(path.join(folder, 'pids'), 'utf8').catch(() => '');
-  return pids.split('\n').filter(Boolean).map(Number);
-}
-
-export function checkIsAlive(pid: number): boolean {
-  try {
-    return process.kill(pid, 0);
-  } catch {
-    return false;
-  }
 }

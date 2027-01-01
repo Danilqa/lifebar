@@ -2,11 +2,12 @@
   "name": "hpbar",
   "version": "0.1.0",
   "type": "module",
-  "description": "Your machine's vitals and Claude limits in one terminal command",
+  "description": "Your machine's vitals and your Claude and Codex limits in one terminal command",
   "keywords": [
     "claude",
     "claude-code",
     "cli",
+    "codex",
     "cpu",
     "disk",
     "memory",

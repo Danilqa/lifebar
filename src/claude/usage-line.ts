@@ -1,23 +1,16 @@
-import { getLoadColour } from '../utils/colour';
+import { formatUsageLine } from '../usage/usage-line';
 import type { Paint } from '../utils/colour';
 import { formatAge } from '../utils/date-time';
-import { checkHasReset, checkIsOld } from './freshness';
-import type { Usage, UsageWindow } from './types';
+import { checkIsOld } from './freshness';
+import type { SavedUsage } from './types';
 
-const UNAVAILABLE = 'Claude: usage unavailable';
-
-export function formatUsageLine(usage: Usage | null, nowMs: number, paint: Paint): string {
-  if (usage === null) return UNAVAILABLE;
-  const formatWindow = (label: string, window: UsageWindow | null) => {
-    if (window === null || checkHasReset(window, nowMs)) return [];
-    const percent = Math.round(window.usedPercent);
-    return [`${label} ${paint(getLoadColour(percent), `${percent}%`)} used`];
-  };
-  const windows = [
-    ...formatWindow('weekly', usage.weekly),
-    ...formatWindow('5-hour', usage.fiveHour),
-  ];
-  if (windows.length === 0) return UNAVAILABLE;
-  const age = checkIsOld(usage, nowMs) ? ` (${formatAge(nowMs - usage.fetchedAtMs)})` : '';
-  return `Claude: ${windows.join(', ')}${age}`;
+export function formatClaudeLine(saved: SavedUsage | null, nowMs: number, paint: Paint): string {
+  const isOld = saved !== null && checkIsOld(saved, nowMs);
+  return formatUsageLine({
+    tool: 'Claude',
+    windows: saved?.windows ?? [],
+    age: isOld ? formatAge(nowMs - saved.fetchedAtMs) : null,
+    nowMs,
+    paint,
+  });
 }

@@ -1,10 +1,6 @@
-export interface UsageWindow {
-  usedPercent: number;
-  resetsAtMs: number | null;
-}
+import type { UsageWindow } from '../usage/types';
 
-export interface Usage {
+export interface SavedUsage {
   fetchedAtMs: number;
-  weekly: UsageWindow | null;
-  fiveHour: UsageWindow | null;
+  windows: UsageWindow[];
 }

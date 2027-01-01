@@ -7,7 +7,13 @@ import tseslint from 'typescript-eslint';
 
 const SOURCE_ROOT = 'src';
 
-const LAYERS = [['utils/'], ['config.ts'], ['machine/', 'claude/'], ['cli.ts']];
+const LAYERS = [
+  ['utils/'],
+  ['config.ts'],
+  ['usage/'],
+  ['machine/', 'claude/', 'codex/'],
+  ['cli.ts'],
+];
 
 const toName = entry =>
   entry
@@ -94,7 +100,7 @@ const blockComment = {
 
 const NO_NETWORK = {
   name: 'fetch',
-  message: 'hpbar makes no network call. Only the claude command it starts does.',
+  message: 'hpbar makes no network call. Only the claude and codex commands it starts do.',
 };
 
 const ONLY_TESTS_IMPORT_MOCKS = {
