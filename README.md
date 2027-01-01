@@ -5,7 +5,7 @@
 See your machine's CPU, memory and disk, and how much of your Claude and Codex plans you have used, from the terminal.
 
 <p align="center">
-  <img src="media/screenshot.png" alt="A terminal with the output of lifebar: CPU, RAM and disk on the first line, weekly and 5-hour Claude usage on the second" width="640">
+  <img src="media/screenshot.png" alt="A terminal with the output of lifebar: CPU, RAM and disk on the first line, weekly and 5-hour Claude usage on the second, then a small beating heart and the hint Press Enter to close" width="640">
 </p>
 
 ## Install
