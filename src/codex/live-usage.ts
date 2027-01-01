@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import readline from 'node:readline';
+import { addAbortSignal } from 'node:stream';
 import type { Readable, Writable } from 'node:stream';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { version } from '../../package.json';
@@ -22,13 +22,17 @@ async function askForUsage(stdin: Writable, stdout: Readable, signal: AbortSigna
   const send = (message: object) => stdin.write(`${JSON.stringify(message)}\n`);
   const clientInfo = { name: 'hpbar', title: 'hpbar', version };
   send({ id: INITIALIZE_ID, method: 'initialize', params: { clientInfo } });
-  for await (const line of readline.createInterface({ input: stdout, signal })) {
-    const answer = parseAnswer(line);
-    if (answer?.id === USAGE_ID) return parseWindows(answer.result);
-    if (answer?.id !== INITIALIZE_ID) continue;
-    if (answer.result === null) return [];
-    send({ method: 'initialized' });
-    send({ id: USAGE_ID, method: 'account/rateLimits/read' });
+  let rest = '';
+  for await (const chunk of addAbortSignal(signal, stdout.setEncoding('utf8'))) {
+    const lines = `${rest}${String(chunk)}`.split('\n');
+    rest = lines.pop() ?? '';
+    for (const answer of lines.map(parseAnswer)) {
+      if (answer?.id === USAGE_ID) return parseWindows(answer.result);
+      if (answer?.id !== INITIALIZE_ID) continue;
+      if (answer.result === null) return [];
+      send({ method: 'initialized' });
+      send({ id: USAGE_ID, method: 'account/rateLimits/read' });
+    }
   }
   return [];
 }
@@ -43,7 +47,7 @@ export function readLiveUsage({
     options => spawn(command, ['app-server'], { ...options, stdio: ['pipe', 'pipe', 'ignore'] }),
     async ({ stdin, stdout }, ended) => {
       stdin.on('error', () => undefined);
-      const windows = await askForUsage(stdin, stdout, end);
+      const windows = await askForUsage(stdin, stdout, end).catch(() => []);
       stdin.end();
       const grace = sleep(EXIT_GRACE_MS, undefined, { signal: end, ref: false }).catch(
         () => undefined,

@@ -42,6 +42,7 @@ afterEach(() => fs.rm(folder, { recursive: true, force: true }));
 
 const saveState = (state: string) => fs.writeFile(path.join(folder, '.claude.json'), state);
 const writeFake = (name: string, script: string) => writeFakeCommand(folder, name, script);
+const waitFor = (file: string) => `while [ ! -e ${file} ]; do sleep 0.05; done`;
 
 function start(args: string[] = []) {
   const imports = ['--import', 'tsx', '--import', HIDE_APPLICATIONS];
@@ -160,8 +161,18 @@ test('a codex that is logged out gives "usage unavailable", and its errors are n
   assert.equal(exitCode, 0);
 });
 
+test('hpbar exits after the last line, even when something still holds the output of codex', async () => {
+  const hold = `perl -MPOSIX -e 'setsid; open F, ">held"; exec "sleep 20"' &\necho $! > holder.pids`;
+  const answer = `${hold}\n${waitFor('held')}\n${printMessage(makeAnswer())}`;
+  await writeFake('codex', makeCodexScript(answer));
+  const { stdout } = await start().result;
+  assert.match(stdout, new RegExp(`^${MACHINE_LINE}${CODEX_LINE}$`));
+  const [holder = NaN] = await readFakePids(folder, 'holder');
+  assert.ok(checkIsAlive(holder));
+  process.kill(holder);
+});
+
 test('claude and codex run at the same time, and the Claude line still comes first', async () => {
-  const waitFor = (file: string) => `while [ ! -e ${file} ]; do sleep 0.05; done`;
   await saveState(makeState(1000));
   await fs.writeFile(path.join(folder, 'next.json'), makeState(Date.now(), 40, 50));
   await writeFake(

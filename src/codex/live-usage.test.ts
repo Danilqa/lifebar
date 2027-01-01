@@ -102,6 +102,12 @@ test('a codex that never answers and ignores SIGTERM is given up on and stopped'
   assert.ok(await checkHasStopped());
 });
 
+test('a codex that prints one endless line is given up on', async () => {
+  const { numbers } = await read(`exec perl -e 'print "a" x 1e6 while 1'`, 2000);
+  assert.deepEqual(numbers, []);
+  assert.ok(await checkHasStopped());
+});
+
 test('a codex that stays after its answer is stopped with all it started', async () => {
   const stay = `${printMessage(makeAnswer())}\nsleep 60 &\necho $! >> codex.pids\nwait`;
   assert.deepEqual((await read(makeCodexScript(stay))).numbers, NUMBERS);
