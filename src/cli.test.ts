@@ -98,15 +98,11 @@ test('claude without a state file gives no line', async () => {
   assert.deepEqual(await readFakePids(folder, 'claude'), []);
 });
 
-test(
-  'on macOS the ChatGPT app is looked in when PATH has no codex',
-  { skip: process.platform !== 'darwin' },
-  async () => {
-    await start().result;
-    const hidden = await fs.readFile(path.join(folder, 'hidden'), 'utf8');
-    assert.match(hidden, /^\/Applications\/ChatGPT\.app\/.+\/codex\n$/);
-  },
-);
+test('the ChatGPT app is looked in when PATH has no codex', async () => {
+  await start().result;
+  const hidden = await fs.readFile(path.join(folder, 'hidden'), 'utf8');
+  assert.match(hidden, /^\/Applications\/ChatGPT\.app\/.+\/codex\n$/);
+});
 
 test('new numbers are printed without starting claude, and a pipe gets no colours', async () => {
   await writeFake('claude', 'exit 0');

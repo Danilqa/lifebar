@@ -2,7 +2,7 @@ import { checkHasReset } from '../usage/windows';
 import { MINUTE_MS } from '../utils/date-time';
 import type { SavedUsage } from './types';
 
-export function checkIsOld({ fetchedAtMs }: Pick<SavedUsage, 'fetchedAtMs'>, nowMs: number) {
+export function checkIsOld({ fetchedAtMs }: SavedUsage, nowMs: number) {
   const ageMs = nowMs - fetchedAtMs;
   return ageMs < 0 || ageMs > MINUTE_MS;
 }

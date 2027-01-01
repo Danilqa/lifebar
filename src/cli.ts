@@ -5,7 +5,7 @@ import { refreshUsage } from './claude/refresh';
 import { readSavedUsage } from './claude/storage';
 import { formatClaudeLine } from './claude/usage-line';
 import { readLiveUsage } from './codex/live-usage';
-import { getBundledCodexFiles, getClaudeStateFile } from './config';
+import { CHATGPT_APP_FOLDER, getClaudeStateFile } from './config';
 import { readVitals } from './machine/vitals';
 import { formatVitalsLine } from './machine/vitals-line';
 import { formatUsageLine } from './usage/usage-line';
@@ -36,19 +36,18 @@ async function getCodexLine(command: string, signal: AbortSignal) {
 }
 
 async function printUsage(signal: AbortSignal): Promise<void> {
-  const { env, platform } = process;
-  const stateFile = getClaudeStateFile(env);
-  const claude = fs.existsSync(stateFile) ? await findCommand('claude', env['PATH']) : null;
-  const codex = await findCommand('codex', env['PATH'], getBundledCodexFiles(platform));
-  const claudeLine = claude === null ? null : getClaudeLine(claude, stateFile, signal);
-  const codexLine = codex === null ? null : getCodexLine(codex, signal);
-  if (claudeLine !== null) {
-    const line = await showUntil('Claude: checking…', claudeLine);
-    if (!signal.aborted) printLine(line);
-  }
-  if (codexLine !== null) {
-    const line = await (signal.aborted ? codexLine : showUntil('Codex: checking…', codexLine));
-    if (!signal.aborted) printLine(line);
+  const { PATH: searchPath } = process.env;
+  const stateFile = getClaudeStateFile(process.env);
+  const claude = fs.existsSync(stateFile) ? await findCommand('claude', searchPath) : null;
+  const codex = await findCommand('codex', searchPath, CHATGPT_APP_FOLDER);
+  const lines = [
+    { tool: 'Claude', line: claude === null ? null : getClaudeLine(claude, stateFile, signal) },
+    { tool: 'Codex', line: codex === null ? null : getCodexLine(codex, signal) },
+  ];
+  for (const { tool, line } of lines) {
+    if (line === null) continue;
+    const text = await (signal.aborted ? line : showUntil(`${tool}: checking…`, line));
+    if (!signal.aborted) printLine(text);
   }
 }
 

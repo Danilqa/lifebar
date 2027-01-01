@@ -39,11 +39,11 @@ test('a folder, a file that is not executable and a broken link are passed over'
   assert.equal(await findCommand('tool', toSearchPath('a', 'b', 'c', 'd')), last);
 });
 
-test('another known place is used only when PATH has no such command', async () => {
+test('another known folder is used only when PATH has no such command', async () => {
   const other = await write('app/tool');
-  assert.equal(await findCommand('tool', toSearchPath('bin'), [other]), other);
+  assert.equal(await findCommand('tool', toSearchPath('bin'), path.dirname(other)), other);
   const inPath = await write('bin/tool');
-  assert.equal(await findCommand('tool', toSearchPath('bin'), [other]), inPath);
+  assert.equal(await findCommand('tool', toSearchPath('bin'), path.dirname(other)), inPath);
 });
 
 test('without PATH nothing is found', async () => {

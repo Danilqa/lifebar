@@ -13,10 +13,11 @@ async function checkIsExecutable(file: string): Promise<boolean> {
 export async function findCommand(
   name: string,
   searchPath: string | undefined,
-  otherFiles: string[] = [],
+  ...moreFolders: string[]
 ): Promise<string | null> {
   const folders = searchPath ? searchPath.split(path.delimiter) : [];
-  for (const file of [...folders.map(folder => path.resolve(folder, name)), ...otherFiles]) {
+  for (const folder of [...folders, ...moreFolders]) {
+    const file = path.resolve(folder, name);
     if (await checkIsExecutable(file)) return file;
   }
   return null;

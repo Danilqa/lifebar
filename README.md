@@ -24,7 +24,7 @@ hpbar
 
 Claude and Codex each get a line only if they are installed.
 
-The Claude numbers come from the file where Claude Code saves them. If they are over a minute old, `hpbar` asks Claude Code to update them. It asks Codex for its numbers on every run. Neither uses tokens, and `hpbar` never reads your logins.
+The Claude numbers come from the file where Claude Code saves them. If they are over a minute old, `hpbar` asks Claude Code to update them. `hpbar` asks Codex for its numbers on every run. Neither uses tokens, and `hpbar` never reads your logins.
 
 ## License
 
