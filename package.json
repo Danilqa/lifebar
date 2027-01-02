@@ -1,6 +1,6 @@
 {
   "name": "lifebar",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "description": "Your machine's vitals and your Claude and Codex limits in one terminal command",
   "keywords": [
