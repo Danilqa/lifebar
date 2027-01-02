@@ -5,7 +5,7 @@
 See your machine's CPU, memory and disk, and how much of your Claude and Codex plans you have used, from the terminal.
 
 <p align="center">
-  <img src="media/screenshot.png" alt="A terminal with the output of lifebar: CPU, RAM and disk on the first line, weekly and 5-hour Claude usage on the second, then a small beating heart and the hint Press Enter to close" width="640">
+  <img src="media/screenshot.png" alt="A terminal with lifebar open: CPU, RAM and disk, then the battery and whether the Mac stays awake, then weekly and 5-hour Claude usage, the three programs that use the most CPU and the three that use the most RAM, and the hint Press Enter to close" width="640">
 </p>
 
 ## Install
