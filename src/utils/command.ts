@@ -13,7 +13,9 @@ export async function readOutput(
   args: string[] = [],
   signal?: AbortSignal,
 ): Promise<string> {
-  const options = { timeout: GIVE_UP_MS, maxBuffer: MOST_BYTES, signal };
+  // In the C locale, usual over ssh, ps garbles every name that is not ASCII.
+  const env = { ...process.env, LC_ALL: 'en_US.UTF-8' };
+  const options = { env, timeout: GIVE_UP_MS, maxBuffer: MOST_BYTES, signal };
   return (await run(command, args, options)).stdout;
 }
 

@@ -14,7 +14,10 @@ const NAMES = {
   '(node)': 'node',
   'postgres: walwriter ': 'postgres',
   'sshd: /usr/sbin/sshd -D [listener]': 'sshd',
-  '/': '/',
+  '/opt/worker -u ann /home/ann/key': 'worker',
+  '/home/ann/.exe': '',
+  '/home/ann/-': '',
+  '/': '',
   '\u001B[31mred\u0007': '[31mred',
   '': '',
 };

@@ -25,7 +25,6 @@ let folder: string;
 
 beforeEach(async () => {
   folder = await fs.mkdtemp(path.join(os.tmpdir(), 'test-lifebar-'));
-  await fs.writeFile(path.join(folder, 'uptime'), '512.34 1000.00\n');
 });
 
 afterEach(() => fs.rm(folder, { recursive: true, force: true }));
@@ -45,6 +44,13 @@ test('the CPU time, the parent and the name are read, also of a thread of the ke
     { pid: 812, parentPid: 790, name: 'node', cpuSeconds: 15.15 },
     { pid: 900, parentPid: 790, name: 'npm', cpuSeconds: 15.15 },
   ]);
+});
+
+test('a name without a command line cannot control the terminal either', async () => {
+  const stat = NODE_STAT.replace('node-MainThread', '\u001B[2J\u001B]0;a\u0007');
+  await writeProcess(812, { stat, cmdline: '\0server.js\0' });
+  const [process] = await makeLinuxProcesses(folder).readProcesses();
+  assert.equal(process?.name, '[2J]0;a');
 });
 
 test('memory is what a process has for itself, also in swap', async () => {

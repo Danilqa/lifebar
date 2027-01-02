@@ -51,7 +51,7 @@ src/
     name.ts              The name a process is grouped by.
     macos.ts  linux.ts   The processes and their memory on each system.
     groups.ts            The three names with the most CPU or memory.
-    meter.ts             Compares each look at the processes with the one before.
+    meter.ts             Compares each look at the processes with an earlier one.
     top-lines.ts         The text of the two sections.
     mocks.ts             Processes, and reports of ps and top, for the tests.
   usage/                 What the Claude and Codex lines share.
@@ -99,8 +99,9 @@ utils/ → config.ts → usage/ → machine/, power/, processes/, claude/, codex
 - A usage window is named by its length, never by its place in the answer.
 - `os.freemem()` is used on Linux only. On macOS it counts only untouched pages, so cached files would look like used memory: `memory.ts` counts what Activity Monitor calls "Memory Used".
 - The readings run one after another, and the CPU is measured only between them, so that `ps` and `top` do not raise it. Processes lifebar started itself are left out of both sections.
-- The CPU of a process is its CPU time between two looks, never `%cpu` of `ps`, an old average. A process that ended between two looks no longer counts.
-- The memory of a process is what Activity Monitor shows: `top` prints it, `ps` does not. On Linux it is the anonymous and the swapped memory.
+- The CPU of a process is its CPU time over the last three steps between looks, never `%cpu` of `ps`, an old average. A process that has ended no longer counts.
+- The memory of a process is what Activity Monitor shows: `top` prints it, `ps` does not. One run of `top` takes almost half a second of CPU, so it runs once a minute. On Linux it is the anonymous and the swapped memory.
+- The name of a process comes from a stranger: `dropControlCharacters` cleans it, in `pmset` too, and `getProcessName` keeps its arguments and its path off the screen.
 - claude and codex run at the same time, after the first readings, each through `runInProcessGroup`. It ends with the whole process group stopped and the temporary folder removed, on Ctrl-C too.
 - Claude Code saves its usage a second or more after it starts, then reads its old sessions for up to half a minute: a refresh ends when the numbers land, not when claude exits. It saves nothing while the saved numbers are under a minute old.
 - The live view redraws only its own rows, each frame in one write. Between frames the cursor waits on the first of them, so a resize that reflows the rows cannot misplace it.

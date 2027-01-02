@@ -63,6 +63,13 @@ test('a very long name is cut so that the line has 42 columns', () => {
   assert.equal(line.length, 42);
 });
 
+test('processes without a name still have a row that says something', () => {
+  assert.deepEqual(formatTopMemory([makeGroup('', 2, GIGABYTE)], plain), [
+    'Top RAM',
+    '1.0 GB  2× ?',
+  ]);
+});
+
 test('without groups there is no heading', () => {
   assert.deepEqual(formatTopCpu([], CPU_COUNT, plain), []);
   assert.deepEqual(formatTopMemory([], plain), []);

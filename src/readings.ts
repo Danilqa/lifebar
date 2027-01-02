@@ -14,7 +14,7 @@ import type { Paint } from './utils/colour';
 const SAMPLE_MS = 500;
 const POWER_EVERY_TICKS = 5;
 const TOP_CPU_EVERY_TICKS = 3;
-const TOP_MEMORY_EVERY_TICKS = 30;
+const TOP_MEMORY_EVERY_TICKS = 60;
 
 export interface Readings {
   cpuCount: number;
@@ -23,8 +23,6 @@ export interface Readings {
   topCpu: ProcessGroup[];
   topMemory: ProcessGroup[];
 }
-
-const keepOnFailure = <T>(reading: Promise<T>, last: T) => reading.catch(() => last);
 
 export function makeMachineReader() {
   const readings: Readings = {
@@ -38,33 +36,31 @@ export function makeMachineReader() {
   const processes = makeProcessMeter();
   let ticks = 0;
 
-  const updatePower = async (signal?: AbortSignal) => {
-    readings.power = await keepOnFailure(readPower(signal), readings.power);
-  };
-  const updateTopCpu = async (signal?: AbortSignal) => {
-    readings.topCpu = await keepOnFailure(processes.readTopCpu(signal), readings.topCpu);
-  };
-  const updateTopMemory = async (signal?: AbortSignal) => {
-    readings.topMemory = await keepOnFailure(processes.readTopMemory(signal), readings.topMemory);
+  const update = async <Key extends keyof Readings>(key: Key, reading: Promise<Readings[Key]>) => {
+    readings[key] = await reading.catch(() => readings[key]);
   };
 
   return {
     readings,
     readAll: async (signal?: AbortSignal) => {
-      await updateTopCpu(signal);
+      await update('topCpu', processes.readTopCpu(signal));
       vitals.start();
       await sleep(SAMPLE_MS);
-      readings.vitals = await vitals.read();
-      await updateTopCpu(signal);
-      await Promise.all([updatePower(signal), updateTopMemory(signal)]);
+      await update('vitals', vitals.read());
+      await update('topCpu', processes.readTopCpu(signal));
+      await Promise.all([
+        update('power', readPower(signal)),
+        update('topMemory', processes.readTopMemory(signal)),
+      ]);
       vitals.start();
     },
     tick: async (signal: AbortSignal) => {
       ticks += 1;
-      readings.vitals = await keepOnFailure(vitals.read(), readings.vitals);
-      if (ticks % POWER_EVERY_TICKS === 0) await updatePower(signal);
-      if (ticks % TOP_CPU_EVERY_TICKS === 0) await updateTopCpu(signal);
-      if (ticks % TOP_MEMORY_EVERY_TICKS === 0) await updateTopMemory(signal);
+      await update('vitals', vitals.read());
+      if (ticks % POWER_EVERY_TICKS === 0) await update('power', readPower(signal));
+      if (ticks % TOP_CPU_EVERY_TICKS === 0) await update('topCpu', processes.readTopCpu(signal));
+      if (ticks % TOP_MEMORY_EVERY_TICKS === 0)
+        await update('topMemory', processes.readTopMemory(signal));
       // The CPU is measured from here to the next tick: top alone would raise it by several percent on a small machine.
       vitals.start();
     },

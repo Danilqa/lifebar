@@ -18,7 +18,8 @@ function alignRight(texts: string[]): string[] {
   return texts.map(text => text.padStart(width));
 }
 
-const formatName = ({ name, count }: ProcessGroup) => (count === 1 ? name : `${count}× ${name}`);
+const formatName = ({ name, count }: ProcessGroup) =>
+  `${count === 1 ? '' : `${count}× `}${name || '?'}`;
 
 function formatTop(title: string, groups: ProcessGroup[], columns: string[][], paint: Paint) {
   if (groups.length === 0) return [];

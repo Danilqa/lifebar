@@ -19,7 +19,8 @@ function listPids(folder: string): number[] {
 
 function getName(commandLine: string | null, kernelName: string): string {
   const [title = ''] = commandLine?.split('\0') ?? [];
-  return getProcessName(title) || (kernelName.split('/')[0] ?? kernelName);
+  const [kernelTitle = ''] = kernelName.split('/');
+  return getProcessName(title) || getProcessName(kernelTitle);
 }
 
 function readProcess(folder: string, pid: number): Process | null {
