@@ -1,4 +1,4 @@
-import { formatVitalsLine } from '../machine/vitals-line';
+import { getMachineLines, getTopSections } from '../readings';
 import { formatCheckingLine, formatUsageLine } from '../usage/usage-line';
 import type { Paint } from '../utils/colour';
 import { MINUTE_MS } from '../utils/date-time';
@@ -7,25 +7,51 @@ import type { LiveState } from './types';
 
 const SHOW_AGE_AFTER_MS = 5 * MINUTE_MS;
 const HINT = 'Press Enter to close';
+const HINT_ROWS = 2;
 
-function getNumberLines({ vitals, usages }: LiveState, nowMs: number, paint: Paint) {
+interface LinesOptions {
+  state: LiveState;
+  nowMs: number;
+  paint: Paint;
+  rows: number;
+}
+
+interface LiveLinesOptions extends LinesOptions {
+  beats: number;
+}
+
+function getNumberLines({ state: { readings, usages }, nowMs, paint }: LinesOptions) {
   return [
-    ...(vitals === null ? [] : [formatVitalsLine(vitals, paint)]),
-    ...usages.map(state =>
-      formatUsageLine({ ...state, showAgeAfterMs: SHOW_AGE_AFTER_MS, nowMs, paint }),
+    ...getMachineLines(readings, paint),
+    ...usages.map(usage =>
+      formatUsageLine({ ...usage, showAgeAfterMs: SHOW_AGE_AFTER_MS, nowMs, paint }),
     ),
   ];
 }
 
-export function getLiveLines(state: LiveState, nowMs: number, beats: number, paint: Paint) {
-  return [
-    ...getNumberLines(state, nowMs, paint),
-    '',
-    `${drawHeart(beats, paint)} ${paint('dim', HINT)}`,
-  ];
+const separate = (sections: string[][]) => sections.flatMap(section => ['', ...section]);
+
+function getFittingSections(numbers: string[], { state, paint, rows }: LinesOptions): string[][] {
+  const sections = getTopSections(state.readings, paint);
+  while (sections.length > 0 && numbers.length + separate(sections).length + HINT_ROWS > rows) {
+    sections.pop();
+  }
+  return sections;
 }
 
-export function getLastLines(state: LiveState, nowMs: number, paint: Paint): string[] {
-  const unfinished = state.usages.map(({ tool }) => formatCheckingLine(tool));
-  return getNumberLines(state, nowMs, paint).filter(line => !unfinished.includes(line));
+export function getLiveLines({ beats, ...options }: LiveLinesOptions): string[] {
+  const { paint, rows } = options;
+  const numbers = getNumberLines(options);
+  const hint = `${drawHeart(beats, paint)} ${paint('dim', HINT)}`;
+  const lines = [...numbers, ...separate(getFittingSections(numbers, options)), '', hint];
+  return lines.length <= rows ? lines : [...numbers.slice(0, rows - 1), hint];
+}
+
+export function getLastLines(options: LinesOptions): string[] {
+  const unfinished = options.state.usages.map(({ tool }) => formatCheckingLine(tool));
+  const numbers = getNumberLines(options);
+  return [
+    ...numbers.filter(line => !unfinished.includes(line)),
+    ...separate(getFittingSections(numbers, options)),
+  ];
 }

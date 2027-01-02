@@ -1,4 +1,4 @@
-import type { Vitals } from '../machine/types';
+import type { Readings } from '../readings';
 import type { Usage } from '../usage/types';
 
 export interface UsageState {
@@ -8,6 +8,6 @@ export interface UsageState {
 }
 
 export interface LiveState {
-  vitals: Vitals | null;
+  readings: Readings;
   usages: UsageState[];
 }

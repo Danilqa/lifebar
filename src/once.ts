@@ -1,6 +1,5 @@
 import { findUsageSources } from './installed';
-import { makeVitalsReader } from './machine/vitals';
-import { formatVitalsLine } from './machine/vitals-line';
+import { getMachineLines, getTopSections, makeMachineReader } from './readings';
 import { checkIsOld, FRESH_MS } from './usage/freshness';
 import type { UsageSource } from './usage/types';
 import { formatCheckingLine, formatUsageLine } from './usage/usage-line';
@@ -34,7 +33,11 @@ async function printUsage(signal: AbortSignal): Promise<void> {
 }
 
 export async function printOnce(): Promise<void> {
-  // Measure the CPU before claude and codex start: their processes would raise the reading.
-  printLine(formatVitalsLine(await makeVitalsReader()(), paintForStdout));
+  const { readings, readAll } = makeMachineReader();
+  // Measure the machine before claude and codex start: their processes would raise the numbers.
+  await readAll();
+  getMachineLines(readings, paintForStdout).forEach(printLine);
   await runInterruptibly(printUsage);
+  for (const section of getTopSections(readings, paintForStdout))
+    ['', ...section].forEach(printLine);
 }

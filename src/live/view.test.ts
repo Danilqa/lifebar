@@ -5,13 +5,14 @@ import { afterEach, beforeEach, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { makeState } from '../claude/mocks';
 import { makeAnswer, makeCodexScript, printMessage } from '../codex/mocks';
-import { MACHINE_LINE, makeSandbox } from '../mocks';
+import { MACHINE_LINES, makeSandbox, TOP_CPU_LINES, TOP_LINES } from '../mocks';
+import { makeBatteryReport } from '../power/mocks';
 import { MINUTE_MS } from '../utils/date-time';
 
 const CLAUDE_LINE = 'Claude: weekly 86% used, 5-hour 77% used';
 const HINT = '[♥♡] Press Enter to close';
 const OPEN = new RegExp(`${HINT}$`);
-const CLOSED_EMPTY = new RegExp(`^${MACHINE_LINE}\n$`);
+const CLOSED_EMPTY = new RegExp(`^${MACHINE_LINES}\n${TOP_LINES}\n$`);
 const TIMEOUT = { timeout: 60_000 };
 
 let sandbox: Awaited<ReturnType<typeof makeSandbox>>;
@@ -45,11 +46,17 @@ test(
     await sandbox.saveState(makeState(Date.now()));
     const { terminal, waitFor, type, exit } = sandbox.startInTerminal();
     await waitFor(OPEN);
-    assert.match(getScreen(terminal), new RegExp(`^${MACHINE_LINE}\n${CLAUDE_LINE}\n\n${HINT}$`));
+    assert.match(
+      getScreen(terminal),
+      new RegExp(`^${MACHINE_LINES}\n${CLAUDE_LINE}\n${TOP_LINES}\n\n${HINT}$`),
+    );
     assert.equal(terminal.checkIsCursorShown(), false);
     type('\r');
     assert.equal(await exit, 0);
-    assert.match(getScreen(terminal), new RegExp(`^${MACHINE_LINE}\n${CLAUDE_LINE}\n$`));
+    assert.match(
+      getScreen(terminal),
+      new RegExp(`^${MACHINE_LINES}\n${CLAUDE_LINE}\n${TOP_LINES}\n$`),
+    );
     assert.equal(terminal.checkIsCursorShown(), true);
     assert.deepEqual(await sandbox.readPids('claude'), []);
   },
@@ -101,7 +108,7 @@ test(
     type('\r');
     assert.equal(await exit, 0);
     const lines = `${CLAUDE_LINE} \\(2 days ago\\)\nCodex: usage unavailable`;
-    assert.match(getScreen(terminal), new RegExp(`^${MACHINE_LINE}\n${lines}\n$`));
+    assert.match(getScreen(terminal), new RegExp(`^${MACHINE_LINES}\n${lines}\n${TOP_LINES}\n$`));
     assert.equal((await sandbox.readPids('claude')).length, 1);
     assert.equal((await sandbox.readPids('codex')).length, 1);
   },
@@ -125,7 +132,7 @@ for (const [name, exitCode] of [
     assert.equal(await exit, exitCode);
     assert.match(
       getScreen(terminal),
-      new RegExp(`^${MACHINE_LINE}\n${CLAUDE_LINE} \\(.+ ago\\)\n$`),
+      new RegExp(`^${MACHINE_LINES}\n${CLAUDE_LINE} \\(.+ ago\\)\n${TOP_LINES}\n$`),
     );
     assert.equal(terminal.checkIsCursorShown(), true);
     await sandbox.assertNothingIsLeft('claude', 'codex');
@@ -144,7 +151,7 @@ test('an error cleans up too', TIMEOUT, async () => {
   const { terminal, waitFor, exit } = sandbox.startInTerminal([], { columns: 300, setup });
   await waitFor(OPEN);
   assert.equal(await exit, 1);
-  assert.match(getScreen(terminal), new RegExp(`^${MACHINE_LINE}\n[^]*Error: no time`));
+  assert.match(getScreen(terminal), new RegExp(`^${MACHINE_LINES}\n[^]*Error: no time`));
   assert.doesNotMatch(getScreen(terminal), new RegExp(HINT));
   assert.equal(terminal.checkIsCursorShown(), true);
 });
@@ -171,7 +178,7 @@ test('other keys and pasted text do nothing, and Enter after them closes', TIMEO
   type('ls -a\u001B[A\u001BOq');
   type('\u001B[200~ls -q\r\u001B[201~');
   await sleep(1500);
-  assert.match(getScreen(terminal), new RegExp(`^${MACHINE_LINE}\n\n${HINT}$`));
+  assert.match(getScreen(terminal), new RegExp(`^${MACHINE_LINES}\n${TOP_LINES}\n\n${HINT}$`));
   type('abc\r');
   assert.equal(await exit, 0);
   assert.match(getScreen(terminal), CLOSED_EMPTY);
@@ -193,20 +200,53 @@ test(
   async () => {
     const { terminal, waitFor, resize, type, exit } = sandbox.startInTerminal([], { columns: 20 });
     await waitFor(/\n[♥♡] Press Enter to cl…$/);
-    const getWidths = () => terminal.getLines().map(line => line.length);
-    assert.deepEqual(getWidths(), [20, 0, 20]);
-    assert.match(getScreen(terminal), /^CPU: .*…\n\n/);
+    const getWidest = () => Math.max(...terminal.getLines().map(line => line.length));
+    assert.equal(getWidest(), 20);
+    assert.match(getScreen(terminal), /^CPU: .{14}…\nBattery: 100%, plug…\n\nTop CPU\n/);
     resize(60, 24);
     await waitFor(OPEN);
-    assert.match(getScreen(terminal), new RegExp(`^${MACHINE_LINE}\n\n${HINT}$`));
+    assert.match(getScreen(terminal), new RegExp(`^${MACHINE_LINES}\n${TOP_LINES}\n\n${HINT}$`));
     resize(12, 24);
     await waitFor(/\n[♥♡] Press Ent…$/);
-    assert.deepEqual(getWidths(), [12, 0, 12]);
+    assert.equal(getWidest(), 12);
     type('\r');
     assert.equal(await exit, 0);
-    assert.deepEqual(getWidths(), [12, 0]);
+    assert.equal(getWidest(), 12);
   },
 );
+
+test(
+  'a lower terminal loses the processes and the empty line, never the hint',
+  TIMEOUT,
+  async () => {
+    const { terminal, waitFor, resize, type, exit } = sandbox.startInTerminal([], { rows: 8 });
+    await waitFor(OPEN);
+    const numbers = `^${MACHINE_LINES}\n`;
+    assert.match(getScreen(terminal), new RegExp(`${numbers}${TOP_CPU_LINES}\n\n${HINT}$`));
+    resize(80, 4);
+    await waitFor(new RegExp(`free\n.*always\n\n${HINT}$`));
+    resize(80, 3);
+    await waitFor(new RegExp(`free\n.*always\n${HINT}$`));
+    type('\r');
+    assert.equal(await exit, 0);
+    assert.match(getScreen(terminal), /always\n$/);
+  },
+);
+
+test('a new charger state and new processes show in the open view', TIMEOUT, async () => {
+  const { terminal, waitFor, type, exit } = sandbox.startInTerminal();
+  await waitFor(OPEN);
+  await sandbox.writeFile('battery', makeBatteryReport('57%; discharging; 4:31', 'Battery Power'));
+  await sandbox.writeFake('ps', "echo '7 1 5:00.00 /usr/bin/make'");
+  await waitFor(/\nBattery: 57%, unplugged \| Awake: always\n/);
+  await waitFor(/\nTop CPU\n *\d+% +\d+\.\d cores +make\n\nTop RAM\n877 MB +2× claude\n/);
+  await sandbox.writeFake('ps', 'exit 1');
+  await sandbox.writeFake('pmset', 'exit 1');
+  await sleep(6000);
+  assert.match(getScreen(terminal), /\nBattery: 57%, unplugged[^]* cores +make\n/);
+  type('\r');
+  assert.equal(await exit, 0);
+});
 
 test('NO_COLOR takes the colours away', TIMEOUT, async () => {
   for (const [env, hasColour] of [
@@ -248,7 +288,7 @@ test(
     await waitFor(OPEN);
     assert.equal(terminal.checkIsCursorShown(), false);
     type('\r');
-    await waitFor(/free\n>$/);
+    await waitFor(/46 MB +npm\n>$/);
     assert.equal(terminal.checkIsCursorShown(), true);
     type('exit 7\r');
     assert.equal(await exit, 7);
@@ -265,7 +305,7 @@ test('a resize while the view is stopped is seen after fg', TIMEOUT, async () =>
   const { waitFor, type, resize } = await startInBash();
   resize(20, 24);
   type('fg\r');
-  await waitFor(/\nCPU: .{14}…\n\n[♥♡] Press Enter to cl…$/);
+  await waitFor(/\nCPU: .{14}…\nBattery: .{10}…\n\nTop CPU\n[^]*\n\n[♥♡] Press Enter to cl…$/);
 });
 
 test('--once, a pipe and a dumb terminal print once and exit', TIMEOUT, async () => {

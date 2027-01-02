@@ -1,9 +1,6 @@
-import { execFile } from 'node:child_process';
 import os from 'node:os';
-import { promisify } from 'node:util';
+import { readOutput } from '../utils/command';
 import type { Memory } from './types';
-
-const run = promisify(execFile);
 
 function readNumber(report: string, pattern: RegExp): number {
   const digits = pattern.exec(report)?.[1];
@@ -23,6 +20,5 @@ export function parseVmStat(report: string): number {
 export async function readMemory(): Promise<Memory> {
   const totalBytes = os.totalmem();
   if (process.platform !== 'darwin') return { usedBytes: totalBytes - os.freemem(), totalBytes };
-  const { stdout } = await run('/usr/bin/vm_stat');
-  return { usedBytes: parseVmStat(stdout), totalBytes };
+  return { usedBytes: parseVmStat(await readOutput('/usr/bin/vm_stat')), totalBytes };
 }

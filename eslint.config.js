@@ -11,8 +11,8 @@ const LAYERS = [
   ['utils/'],
   ['config.ts'],
   ['usage/'],
-  ['machine/', 'claude/', 'codex/'],
-  ['installed.ts', 'mocks.ts'],
+  ['machine/', 'power/', 'processes/', 'claude/', 'codex/'],
+  ['readings.ts', 'installed.ts', 'mocks.ts'],
   ['once.ts', 'live/'],
   ['cli.ts'],
 ];

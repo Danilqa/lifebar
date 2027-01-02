@@ -7,6 +7,7 @@ import { checkIsInteractive, printLine } from './utils/terminal';
 const HELP = `Usage: lifebar
 
 Shows CPU, RAM and free disk space, and how much of your Claude and Codex plans you have used.
+Shows the battery, whether a Mac is kept awake, and the programs that use the most CPU and RAM.
 In a terminal it stays open and updates every second until you press Enter.
 
 Options:

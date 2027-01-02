@@ -3,14 +3,14 @@ import { readDiskFreeBytes } from './disk';
 import { readMemory } from './memory';
 import type { Vitals } from './types';
 
-export function makeVitalsReader(): () => Promise<Vitals> {
-  const measureCpuPercent = makeCpuMeter();
-  return async () => {
-    const [cpuPercent, memory, diskFreeBytes] = await Promise.all([
-      measureCpuPercent(),
-      readMemory(),
-      readDiskFreeBytes(),
-    ]);
-    return { cpuPercent, memory, diskFreeBytes };
+export function makeVitalsMeter() {
+  const cpu = makeCpuMeter();
+  return {
+    start: cpu.start,
+    read: async (): Promise<Vitals> => {
+      const cpuPercent = cpu.readPercent();
+      const [memory, diskFreeBytes] = await Promise.all([readMemory(), readDiskFreeBytes()]);
+      return { cpuPercent, memory, diskFreeBytes };
+    },
   };
 }

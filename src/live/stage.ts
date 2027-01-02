@@ -3,8 +3,10 @@ import { handleJobControl } from '../utils/job-control';
 import { makeKeyboard } from '../utils/keyboard';
 import { makeScreen } from '../utils/screen';
 
+type GetLines = (rows: number) => string[];
+
 interface StageOptions {
-  getLastLines: () => string[];
+  getLastLines: GetLines;
   onClose: () => void;
 }
 
@@ -39,7 +41,7 @@ export function openStage({ getLastLines, onClose }: StageOptions) {
   const leave = () => {
     if (!isOpen) return;
     isOpen = false;
-    screen.close(getLastLines());
+    screen.close(getLastLines(screen.getRows()));
     process.stdout.write(LEAVE_PASTES);
     keyboard.stop();
   };
@@ -48,8 +50,8 @@ export function openStage({ getLastLines, onClose }: StageOptions) {
   process.once('exit', leave);
   enter();
   return {
-    draw: (lines: string[]) => {
-      if (isOpen) screen.draw(lines);
+    draw: (getLines: GetLines) => {
+      if (isOpen) screen.draw(getLines(screen.getRows()));
     },
     close: () => {
       jobs.stop();
