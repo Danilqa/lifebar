@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
-import { findCommand } from './command';
+import { findCommand, readOutput } from './command';
 
 let folder: string;
 
@@ -49,4 +49,8 @@ test('another known folder is used only when PATH has no such command', async ()
 test('without PATH nothing is found', async () => {
   assert.equal(await findCommand('bin/lifebar.js', undefined), null);
   assert.equal(await findCommand('bin/lifebar.js', ''), null);
+});
+
+test('a command prints names as they are, whatever the language of the terminal', async () => {
+  assert.match(await readOutput('/usr/bin/env'), /^LC_ALL=en_US\.UTF-8$/m);
 });

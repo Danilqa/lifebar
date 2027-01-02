@@ -3,7 +3,7 @@ import { GIGABYTE, KILOBYTE, MEGABYTE } from '../utils/units';
 import { getProcessName } from './name';
 import type { BytesByPid, Process, ProcessSource } from './types';
 
-const PROCESS = /^ *(\d+) +(\d+) +([\d:.,]+) (.+)$/gm;
+const PROCESS = /^ *(\d+) +(\d+) +(\d+):([\d.]+) (.+)$/gm;
 const MEMORY = /^ *(\d+)\*? +(\d+)([BKMG])[+-]? *$/gm;
 
 const UNITS = new Map([
@@ -13,19 +13,13 @@ const UNITS = new Map([
   ['G', GIGABYTE],
 ]);
 
-const parseSeconds = (time: string) =>
-  time
-    .replace(',', '.')
-    .split(':')
-    .reduce((total, part) => total * 60 + Number(part), 0);
-
 export function parseProcesses(report: string): Process[] {
   const processes = [...report.matchAll(PROCESS)].map(
-    ([, pid, parentPid, time = '', title = '']) => ({
+    ([, pid, parentPid, minutes, seconds, title = '']) => ({
       pid: Number(pid),
       parentPid: Number(parentPid),
       name: getProcessName(title),
-      cpuSeconds: parseSeconds(time),
+      cpuSeconds: Number(minutes) * 60 + Number(seconds),
     }),
   );
   if (processes.length === 0) throw new Error('ps printed no processes.');

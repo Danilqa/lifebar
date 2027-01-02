@@ -22,15 +22,26 @@ const STYLE = new RegExp(`(${ESCAPE}\\[[0-9;]*m)`);
 
 const checkIsStyle = (part: string) => part.startsWith(ESCAPE);
 
-export const getWidth = (text: string) => stripVTControlCharacters(text).length;
+export const dropControlCharacters = (text: string) => text.replace(/\p{C}/gu, '');
+
+const WIDE =
+  /[\p{Emoji_Presentation}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\uFF01-\uFF60]/gu;
+
+export const getWidth = (text: string) =>
+  stripVTControlCharacters(text).replace(/\p{M}/gu, '').replace(WIDE, '##').replace(/./gsu, '#')
+    .length;
 
 export function cutToWidth(text: string, columns: number): string {
   if (getWidth(text) <= columns) return text;
   let left = columns - 1;
   const kept = text.split(STYLE).map(part => {
     if (checkIsStyle(part)) return part;
-    const piece = part.slice(0, left);
-    left -= piece.length;
+    let piece = '';
+    for (const character of part) {
+      left -= getWidth(character);
+      if (left < 0) break;
+      piece += character;
+    }
     return piece;
   });
   return `${kept.join('')}…`;

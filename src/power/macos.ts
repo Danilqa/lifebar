@@ -1,4 +1,5 @@
 import { readOutput } from '../utils/command';
+import { dropControlCharacters } from '../utils/ansi';
 import type { Battery, Charger, Power } from './types';
 
 const PMSET = '/usr/bin/pmset';
@@ -20,8 +21,10 @@ export function parseBattery(report: string): Battery | null {
 
 export function parseAwake(report: string): string {
   if (/^\s*SleepDisabled\s+1\s*$/m.test(report)) return 'always';
-  const holders = /^\s*sleep\s.*\(sleep prevented by ([^)]+)\)/m.exec(report)?.[1] ?? '';
-  const names = new Set(holders.split(', ').filter(name => name !== '' && name !== SYSTEM_HOLDER));
+  const holders = /^\s*sleep\s.*\(sleep prevented by ([^]+?)\)$/m.exec(report)?.[1] ?? '';
+  const names = new Set(dropControlCharacters(holders).split(', '));
+  names.delete('');
+  names.delete(SYSTEM_HOLDER);
   if (names.size === 0) return 'no';
   return `while ${[...names].join(', ')} ${names.size === 1 ? 'runs' : 'run'}`;
 }

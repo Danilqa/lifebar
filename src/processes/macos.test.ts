@@ -31,10 +31,8 @@ test('every process has its parent, its name and its CPU time in seconds', () =>
   );
 });
 
-test('a CPU time with hours or a decimal comma is read too', () => {
-  const [hours, comma] = parseProcesses('1 0 2:03:04.50 a\n2 0 0:07,25 b\n');
-  assert.equal(hours?.cpuSeconds, 2 * 3600 + 3 * 60 + 4.5);
-  assert.equal(comma?.cpuSeconds, 7.25);
+test('the CPU time of a day is still in minutes', () => {
+  assert.equal(parseProcesses('1 0 1563:04.50 a\n')[0]?.cpuSeconds, 1563 * 60 + 4.5);
 });
 
 test('the marks of top do not change the numbers, and its summary is not a process', () => {

@@ -43,3 +43,13 @@ test('otherwise it is awake while somebody other than macOS prevents sleep', () 
     assert.equal(getAwake(''), 'no');
   }
 });
+
+test('the name of a holder may have brackets, and cannot control the terminal', () => {
+  const getAwake = (names: string) =>
+    parseAwake(makeSettingsReport('', `sleep prevented by ${names}`));
+  assert.equal(
+    getAwake('Teams (work or school), powerd, zoom.us'),
+    'while Teams (work or school), zoom.us run',
+  );
+  assert.equal(getAwake('a\u001B[2J\u001B]0;b\u0007\nc, powerd'), 'while a[2J]0;bc runs');
+});

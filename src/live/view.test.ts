@@ -172,6 +172,43 @@ test('a reading that fails once does not close the view', TIMEOUT, async () => {
   assert.equal(await exit, 0);
 });
 
+test('a first reading that fails does not close the view either', TIMEOUT, async () => {
+  const setup = `
+    const { statfs } = fs.promises;
+    let calls = 0;
+    fs.promises.statfs = async file => {
+      calls += 1;
+      if (calls === 1) throw new Error('no disk');
+      return statfs(file);
+    };
+  `;
+  const { terminal, waitFor, type, exit } = sandbox.startInTerminal([], { setup });
+  await waitFor(OPEN);
+  assert.match(getScreen(terminal), /^Battery: /);
+  await waitFor(new RegExp(`^${MACHINE_LINES}\n`));
+  type('\r');
+  assert.equal(await exit, 0);
+});
+
+test('the CPU is measured over a whole second, also after a slow ps', TIMEOUT, async () => {
+  // Half of the time is idle, in steps of 200 ms: a shorter measure would show 0%.
+  const setup = `
+    os.cpus = () => {
+      const half = Math.floor(performance.now() / 200);
+      return [{ times: { user: half, idle: half } }];
+    };
+  `;
+  const { terminal, waitFor, type, exit } = sandbox.startInTerminal([], { setup });
+  await waitFor(/^CPU: 50%/);
+  await sandbox.writeFake('ps', 'sleep 1.5\nexit 1');
+  while ((await sandbox.readPids('ps')).length < 2) {
+    assert.match(getScreen(terminal), /^CPU: 50%/);
+    await sleep(50);
+  }
+  type('\r');
+  assert.equal(await exit, 0);
+});
+
 test('other keys and pasted text do nothing, and Enter after them closes', TIMEOUT, async () => {
   const { terminal, waitFor, type, exit } = sandbox.startInTerminal();
   await waitFor(OPEN);

@@ -36,9 +36,9 @@ export async function showLive(interrupted: AbortSignal): Promise<void> {
   const updateReadings = async () => {
     await clock.sleep(TICK_MS, end);
     while (!end.aborted) {
-      const nextTick = clock.sleep(TICK_MS, end);
       await machine.tick(end);
-      await nextTick;
+      // The sleep comes after the tick: the CPU measured between two ticks needs a whole second.
+      await clock.sleep(TICK_MS, end);
     }
   };
 
