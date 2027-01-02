@@ -1,5 +1,21 @@
+import { execFile } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { promisify } from 'node:util';
+
+const run = promisify(execFile);
+
+const GIVE_UP_MS = 5000;
+const MOST_BYTES = 16 * 1024 ** 2;
+
+export async function readOutput(
+  command: string,
+  args: string[] = [],
+  signal?: AbortSignal,
+): Promise<string> {
+  const options = { timeout: GIVE_UP_MS, maxBuffer: MOST_BYTES, signal };
+  return (await run(command, args, options)).stdout;
+}
 
 async function checkIsExecutable(file: string): Promise<boolean> {
   try {

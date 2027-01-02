@@ -24,6 +24,8 @@ lifebar
 
 It stays open and updates every second. Press Enter to close it, or run `lifebar --once` to print once.
 
+It also shows the battery, whether your Mac is kept awake, and the programs that use the most CPU and memory.
+
 Claude and Codex each get a line only if they are installed.
 
 The Claude numbers come from the file where Claude Code saves them. If they are old, `lifebar` asks Claude Code to update them. It asks Codex directly. While it is open, it asks again every two minutes. None of this uses tokens, and `lifebar` never reads your logins.

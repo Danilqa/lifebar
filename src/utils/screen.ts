@@ -60,6 +60,7 @@ export function makeScreen(output: ScreenOutput) {
   };
 
   return {
+    getRows: () => getSize().rows,
     draw: (allLines: string[]) => {
       const { columns, rows } = getSize();
       const lines = allLines.slice(0, rows).map(line => cutToWidth(line, columns));

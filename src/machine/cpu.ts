@@ -1,8 +1,5 @@
 import os from 'node:os';
 import type { CpuInfo } from 'node:os';
-import { setTimeout as sleep } from 'node:timers/promises';
-
-const SAMPLE_MS = 500;
 
 export type CpuTimes = Pick<CpuInfo, 'times'>;
 
@@ -17,12 +14,12 @@ export function getBusyPercent(before: CpuTimes[], after: CpuTimes[]): number {
   return Math.min(100, Math.max(0, 100 * (1 - idle / all)));
 }
 
-export function makeCpuMeter(): () => Promise<number> {
-  let last: CpuTimes[] | null = null;
-  return async () => {
-    const before = last ?? os.cpus();
-    if (last === null) await sleep(SAMPLE_MS);
-    last = os.cpus();
-    return getBusyPercent(before, last);
+export function makeCpuMeter() {
+  let before: CpuTimes[] = [];
+  return {
+    start: () => {
+      before = os.cpus();
+    },
+    readPercent: () => getBusyPercent(before, os.cpus()),
   };
 }
